@@ -1,5 +1,6 @@
 % tagging.lvt -- a tagged PDF (issue #48): the margin and every drawing in the text are
-% decoration (artifacts), but for an ornament given alt (a Figure) or actualtext (a Span);
+% decoration (artifacts), but for an ornament given alt (a Figure, with its box on the page
+% as the attribute Layout:BBox, issue #56) or actualtext (a Span);
 % the initial's letter reads in its word ("This"), and a headpiece leaves no empty paragraph.
 % The second page has no margin, so its headpiece is drawn in the text.
 \DocumentMetadata{lang=en-US, pdfversion=2.0, pdfstandard=ua-2, tagging=on}

@@ -194,6 +194,13 @@
 %% Live 2023 without \DocumentMetadata has no \tag_if_active: either, and draws as before.
 %% An artifact group marks its contents as decoration and pauses tagging inside, so a
 %% headpiece's paragraph makes no empty paragraph in the structure.
+%% A figure also says where on the page it is (\florilegium@figure: the attribute BBox of
+%% the Layout owner, in bp from the page's lower left corner), which PDF 2.0 recommends and
+%% which a converter to HTML cuts the picture out by. Its arguments 3 to 5 are the width,
+%% height and depth of what it sets, starting at the current point. That point is saved
+%% and read back from the .aux file on the next run, as latex-lab's graphic support does
+%% for \includegraphics, so the box is right from the second run on.
+\newcount\flo@fig@count
 \ExplSyntaxOn
 \cs_new_protected:Npn \florilegium@iftagging #1#2
   { \cs_if_exist:NTF \tag_if_active:TF { \tag_if_active:TF { #1 } { #2 } } { #2 } }
@@ -213,12 +220,43 @@
       }
       { #2 }
   }
+\cs_new_protected:Npn \florilegium@figure #1#2#3#4#5
+  {
+    \florilegium@iftagging
+      {
+        \tag_mc_end_push: \tag_struct_begin:n { #1 } \tag_mc_begin:n { }
+        \global \advance \flo@fig@count \@ne
+        \tex_savepos:D
+        \property_record:ee { florilegium.figure.\the\flo@fig@count } { xpos, ypos }
+        \tex_savepos:D
+        \tag_struct_gput:ene { \tag_get:n { struct_num } } { attribute }
+          {
+            /O /Layout /BBox~
+              [
+                \dim_to_decimal_in_bp:n
+                  { \property_ref:een { florilegium.figure.\the\flo@fig@count } { xpos } { 0 } sp }
+                \c_space_tl
+                \dim_to_decimal_in_bp:n
+                  { \property_ref:een { florilegium.figure.\the\flo@fig@count } { ypos } { 0 } sp - #5 }
+                \c_space_tl
+                \dim_to_decimal_in_bp:n
+                  { \property_ref:een { florilegium.figure.\the\flo@fig@count } { xpos } { 0 } sp + #3 }
+                \c_space_tl
+                \dim_to_decimal_in_bp:n
+                  { \property_ref:een { florilegium.figure.\the\flo@fig@count } { ypos } { 0 } sp + #4 }
+              ]
+          }
+        #2
+        \tag_mc_end: \tag_struct_end: \tag_mc_begin_pop:n { }
+      }
+      { #2 }
+  }
 \ExplSyntaxOff
 
 %% one primitive in the text, in a box the size of a letter (florilegium.lua):
 %% \florilegiumornament{leaf}, \florilegiumornament[size=2em,ink=5B2A1F,angle=20,seed=random]{flower}.
-%% In a tagged PDF it is decoration, a figure with alt={an ivy leaf}, or a span that reads
-%% as text with actualtext={*} (alt wins when both are given)
+%% In a tagged PDF it is decoration, a figure with alt={an ivy leaf} and its box on the
+%% page, or a span that reads as text with actualtext={*} (alt wins when both are given)
 \newdimen\flo@orn@size
 \pgfqkeys{/florilegium/ornament}{
   size/.store in=\flo@orn@sz, size=1em,
@@ -240,7 +278,8 @@
     \ifx\flo@orn@text\@empty \florilegium@artifact{\flo@orn@box}%
     \else \florilegium@tagged{tag=Span, actualtext={\flo@orn@text}}{\flo@orn@box}\fi
   \else
-    \florilegium@tagged{tag=Figure, alt={\flo@orn@alt}}{\flo@orn@box}%
+    \florilegium@figure{tag=Figure, alt={\flo@orn@alt}}{\flo@orn@box}%
+      {\flo@orn@size}{.85\flo@orn@size}{.15\flo@orn@size}%
   \fi
   \endgroup}
 

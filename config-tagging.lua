@@ -8,3 +8,5 @@
 -- Copyright (c) 2026 Kevin Raymond. MIT License: see LICENSE or florilegium.sty.
 
 testfiledir = "./testfiles-tagging"
+-- a figure's place on the page (its BBox) is read back from the .aux file, so a second run
+checkruns   = 2
