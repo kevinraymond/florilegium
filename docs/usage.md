@@ -186,7 +186,7 @@ tracery's (`trefoil`, `quatrefoil`, `cinquefoil`, `sexfoil`, `rose`) and the she
 
 LaTeX can tag a PDF (`\DocumentMetadata{tagging=on}`), so that a screen reader knows what each part of the page is. Accessibility standards such as PDF/UA ask for it. In a tagged PDF the package marks what it draws as decoration, which a reader passes over: the margin, the initials' tiles and the headpieces. An initial's letter still reads in its word, "This" and not "his".
 
-An ornament in the text is decoration too, unless it says something. Give it `alt` and it becomes a figure with that description; give it `actualtext` and it is read and copied as that text, for example a section break that stands for `*`. With both, `alt` is used.
+An ornament in the text is decoration too, unless it says something. Give it `alt` and it becomes a figure with that description; give it `actualtext` and it is read and copied as that text, for example a section break that stands for `*`. With both, `alt` is used. A figure also records where on the page it is (its bounding box), which a converter from PDF to HTML needs to cut the picture out. The place is read back from the `.aux` file, so the box is right from the second run of LuaLaTeX on.
 
 ```latex
 \DocumentMetadata{lang=en-US, tagging=on}

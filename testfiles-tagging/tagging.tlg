@@ -7,18 +7,18 @@ TEST 1: Show PDF Tags
 <PDF version="2.0">
  <StructTreeRoot>
   <Document xmlns="http://iso.org/pdf2/ssn"
-     id="ID.00002"
+     id="ID.002"
     >
    <Sect xmlns="http://iso.org/pdf2/ssn"
-      id="ID.00006"
+      id="ID.006"
      >
     <section xmlns="https://www.latex-project.org/ns/dflt"
-       id="ID.00007"
+       id="ID.007"
        title="Spring"
        rolemaps-to="H1"
       >
      <section-number xmlns="https://www.latex-project.org/ns/dflt"
-        id="ID.00008"
+        id="ID.008"
         rolemaps-to="Span"
        >
       <?MarkedContent page="1" ?>1 
@@ -26,11 +26,11 @@ TEST 1: Show PDF Tags
      <?MarkedContent page="1" ?>Spring
     </section>
     <text-unit xmlns="https://www.latex-project.org/ns/dflt"
-       id="ID.00009"
+       id="ID.009"
        rolemaps-to="Part"
       >
      <text xmlns="https://www.latex-project.org/ns/dflt"
-        id="ID.00010"
+        id="ID.010"
         xmlns:Layout="http://iso.org/pdf/ssn/Layout"
         Layout:TextAlign="Justify"
         rolemaps-to="P"
@@ -39,11 +39,11 @@ TEST 1: Show PDF Tags
      </text>
     </text-unit>
     <text-unit xmlns="https://www.latex-project.org/ns/dflt"
-       id="ID.00011"
+       id="ID.011"
        rolemaps-to="Part"
       >
      <text xmlns="https://www.latex-project.org/ns/dflt"
-        id="ID.00012"
+        id="ID.012"
         xmlns:Layout="http://iso.org/pdf/ssn/Layout"
         Layout:TextAlign="Justify"
         rolemaps-to="P"
@@ -51,22 +51,26 @@ TEST 1: Show PDF Tags
       <?MarkedContent page="1" ?>Plain 
       <?MarkedContent page="1" ?> decoration. Described 
       <Figure xmlns="http://iso.org/pdf2/ssn"
-         id="ID.00013"
+         id="ID.013"
          alt="an ivy leaf, curled"
+         xmlns:Layout="http://iso.org/pdf/ssn/Layout"
+         Layout:BBox="{ 345.91156, 635.79185, 355.8742, 645.7545 }"
         >
        <?MarkedContent page="1" ?>
       </Figure>
       <?MarkedContent page="1" ?> figure. Read 
       <Span xmlns="http://iso.org/pdf2/ssn"
-         id="ID.00014"
+         id="ID.014"
          actualtext="*"
         >
        <?MarkedContent page="1" ?>
       </Span>
       <?MarkedContent page="1" ?> as text. Both 
       <Figure xmlns="http://iso.org/pdf2/ssn"
-         id="ID.00015"
+         id="ID.015"
          alt="a flower"
+         xmlns:Layout="http://iso.org/pdf/ssn/Layout"
+         Layout:BBox="{ 491.2665, 635.79185, 501.22913, 645.7545 }"
         >
        <?MarkedContent page="1" ?>
       </Figure>
@@ -74,11 +78,11 @@ TEST 1: Show PDF Tags
      </text>
     </text-unit>
     <text-unit xmlns="https://www.latex-project.org/ns/dflt"
-       id="ID.00016"
+       id="ID.016"
        rolemaps-to="Part"
       >
      <text xmlns="https://www.latex-project.org/ns/dflt"
-        id="ID.00017"
+        id="ID.017"
         xmlns:Layout="http://iso.org/pdf/ssn/Layout"
         Layout:TextAlign="Justify"
         rolemaps-to="P"
@@ -87,11 +91,11 @@ TEST 1: Show PDF Tags
      </text>
     </text-unit>
     <text-unit xmlns="https://www.latex-project.org/ns/dflt"
-       id="ID.00018"
+       id="ID.018"
        rolemaps-to="Part"
       >
      <text xmlns="https://www.latex-project.org/ns/dflt"
-        id="ID.00019"
+        id="ID.019"
         xmlns:Layout="http://iso.org/pdf/ssn/Layout"
         Layout:TextAlign="Justify"
         rolemaps-to="P"
