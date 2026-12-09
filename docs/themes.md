@@ -5,7 +5,7 @@
 *Seed 6 four times: the species garden, with `theme=geometric`, with `theme=math` and with `theme=shells`.*
 
 ```latex
-\usepackage[grown,theme=geometric]{florilegium}   % or theme=math, theme=shells; the whole document
+\usepackage[grown,theme=geometric]{florilegium}   % or math, shells, chemistry, glass; the whole document
 \florilegiumtheme{math}                            % or from the page this stands on
 ```
 
@@ -14,7 +14,8 @@ disc each one takes, a weight, a function that draws it) and calls every primiti
 theme is one Lua file, `florilegium-theme-<name>.lua`, that replaces some of those primitives
 and may add rows to the table, or brings a composition of its own. The geometric theme grows
 v1.3's garden, with its hand-designed kinds, and draws it in its own way; the species belong to
-the unthemed margin. The math and shells themes lay out the whole page themselves.
+the unthemed margin. The glass theme grows v1.3's garden too. The math, shells and chemistry
+themes lay out the whole page themselves.
 
 ## Geometric
 
@@ -78,6 +79,56 @@ single strand and a few shells at `0.05`.
 
 <img src="../gallery/shells.png" alt="a page with the shells theme" width="500">
 
+## Chemistry
+
+`theme=chemistry` is the laboratory (`florilegium-theme-chemistry.lua`, drawing from
+`florilegium-chemistry.lua`). Glassware, models of molecules and atoms stand as separate figures
+with paper around each, laid out as the math theme lays out its figures. A large figure sits in
+the corner where the column meets the bottom: a flask, a retort, a cube of rock salt, caffeine.
+Down the column run one or two series toward that corner, each figure larger than the one
+before: the atoms in the order of their numbers, or one vessel filling up. No arrow joins them,
+since an arrow between two substances says that one becomes the other. Along the bottom,
+glassware stands in a row on a shelf, a hairline in the accent. Everything else, largest hole
+first, is more of the figures and a few bubbles, small ones below larger ones, since bubbles
+merge as they rise.
+
+The glassware is a test tube, a beaker, a conical, a round-bottomed and a volumetric flask, a
+graduated cylinder, a retort, a funnel, a burette, a reagent bottle and a burner. It stands
+upright, the liquid lies level, and on a mirrored page it is drawn the right way round. The
+models are water, ammonia, methane, carbon dioxide, ethanol, benzene and a cube of rock salt as
+balls and sticks, and naphthalene, caffeine, vanillin and aspirin lying flat. The angles and
+lengths are a model kit's, so a model shows how the atoms are joined and not measured distances.
+A kit's colors are read in two inks: carbon dark, hydrogen pale, nitrogen in the ink, oxygen in
+the accent. An atom is one of the first ten elements as a school book draws it: its electrons are
+dots on tilted orbits, two in the inner shell and up to eight in the next, two to an orbit, and
+its nucleus has the neutrons of the most abundant isotope.
+`tools/chemcheck.lua` checks every model against the formula and the SMILES PubChem records for
+it, and the atoms against NIST's isotopic compositions.
+
+A small copper atom stands beside each heading (option `sections`), and a flask in the accent
+starts the head rule. `\florilegiumbloom[retort]` stands a figure of that name beside its line,
+and `\florilegiumdraw{conical}{1.5}` draws one in a TikZ picture (`specimen-chemistry.tex`
+shows them all, with the keys each takes). The theme has no seasons and no visitors; `density`
+sets how many figures there are, down to the corner figure and a few others at `0.05`. Nothing
+on the page is set by TeX, so `florilegium-svg.lua` draws all of it.
+
+<img src="../gallery/chemistry.png" alt="a page with the chemistry theme" width="500">
+
+## Glass
+
+`theme=glass` is v1.3's plant blown in glass (`florilegium-theme-glass.lua`, with the same
+glassware from `florilegium-chemistry.lua`). The garden's loop grows as it does for v1.3, and
+every primitive it calls is a piece of apparatus. The stems are glass tubing. A flower is a
+flask standing upright wherever its tube comes from, a lily a funnel, a bell a flask hanging
+from its mouth. The leaves are test tubes held mouth up, leaflets and buds are sealed ampoules,
+a cyme is a serpentine coil and a tendril a spiral of capillary. In autumn a flower gone to
+seed is a cube of rock salt and a falling petal a drop. The visitors are models and fittings: a
+butterfly is benzene, a bee is water, the snail on a stem is a tap in the accent and the bird on
+its twig a retort. A vessel joined to the tubing keeps its liquid, and the liquid lies level on
+the page.
+
+<img src="../gallery/glass.png" alt="a page with the glass theme" width="500">
+
 ## Writing a theme
 
 A theme returns its primitives by name, with the same arguments and frame as the ones they
@@ -94,6 +145,6 @@ return {
 ```
 
 A theme with `page = function(g, grow)` gets the whole page instead and lays it out itself, as
-`florilegium-theme-math.lua` and `florilegium-theme-shells.lua` do. `florilegium-theme-geometric.lua` is the example to start
+`florilegium-theme-math.lua`, `florilegium-theme-shells.lua` and `florilegium-theme-chemistry.lua` do. `florilegium-theme-geometric.lua` is the example to start
 from, and [CLAUDE.md](../CLAUDE.md) lists the rules a theme has to keep (the animation's,
 mirrored pages', density's).

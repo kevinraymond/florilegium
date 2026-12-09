@@ -42,6 +42,8 @@ jobs:
         run: tools/svgcheck.sh lua5.3 lua5.4
       - name: every sampled species and visitor keeps the rules, and the TikZ tables are current
         run: lua5.3 tools/speciescheck.lua 4000 && lua5.4 tools/speciescheck.lua 4000
+      - name: the molecule models are what PubChem records, the atoms what NIST does
+        run: lua5.4 tools/chemcheck.lua
 
   # The four documents, which a release carries, and pages that are only checked: the
   # species sheet (the Lua engine under LuaLaTeX, by the library's default; pure TikZ is the
@@ -66,6 +68,7 @@ jobs:
             spread.tex
             specimen.tex
             specimen-geometric.tex
+            specimen-chemistry.tex
             ornaments.tex
             specimen-tikz.tex
             florilegium-doc.tex

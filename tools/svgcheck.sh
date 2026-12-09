@@ -19,6 +19,9 @@ pages='--seed 7
 --seed 9 --theme math --textend 90mm
 --seed 6 --page 2 --twoside --left 25mm --right 65mm --theme shells --textend 110mm
 --seed 4 --page 2 --twoside --left 25mm --right 65mm --season autumn
+--seed 3 --theme chemistry --textend 100mm
+--seed 8 --page 2 --twoside --left 25mm --right 65mm --theme chemistry --density 0.3
+--seed 2 --theme glass --season autumn
 --seed 3 --season spring
 --seed 20 --page 2 --textend 60mm
 --seed 20 --page 2 --noshells

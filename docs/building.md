@@ -44,6 +44,7 @@ tools/in-docker texlua tools/tikzcheck.lua 1 1000     # TikZ and Lua sample the 
 tools/in-docker texlua tools/tikzcheck.lua draw quick # the Lua engine's pics render as pure TikZ's (about 15 minutes; draw plants, fern, visitors, tracery or shells for one family)
 tools/in-docker texlua tools/pgfmathcheck.lua 30000   # the pgfmath arithmetic Lua takes from TeX, exactly
 tools/in-docker texlua tools/animcheck.lua 1 2 3      # the last frame of the animation is the page
+tools/in-docker texlua tools/chemcheck.lua            # the molecule models are what PubChem records, the atoms what NIST does
 tools/in-docker texlua tools/ident.lua build/ident-a  # content streams to diff before and after a change
 tools/versioncheck.sh                                 # every file names the same release
 tools/sri.sh                                          # the playground's pinned CDN files still match their hashes

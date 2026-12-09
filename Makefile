@@ -2,7 +2,7 @@ LUALATEX = $(RUN) lualatex -interaction=nonstopmode -halt-on-error
 SEEDS   ?= 1 2 3 4 5 6
 # RUN=tools/in-docker builds inside the florilegium-tex image (see tools/Dockerfile)
 RUN     ?=
-LUA      = florilegium-ink.lua florilegium-flora.lua florilegium-species.lua florilegium-pgfmath.lua florilegium-native.lua florilegium-tracery.lua florilegium.lua florilegium-initial.lua florilegium-figures.lua florilegium-theme-geometric.lua florilegium-theme-math.lua florilegium-theme-shells.lua florilegium-shell.lua
+LUA      = florilegium-ink.lua florilegium-flora.lua florilegium-species.lua florilegium-pgfmath.lua florilegium-native.lua florilegium-tracery.lua florilegium.lua florilegium-initial.lua florilegium-figures.lua florilegium-theme-geometric.lua florilegium-theme-math.lua florilegium-theme-shells.lua florilegium-shell.lua florilegium-chemistry.lua florilegium-theme-chemistry.lua florilegium-theme-glass.lua
 GS      ?= gs
 SEED    ?= 7
 # the manual and the zip are dated by the last commit, so the same commit gives the same bytes
@@ -48,14 +48,16 @@ specimen.pdf: specimen.tex florilegium.sty $(LUA)
 	$(LUALATEX) specimen.tex
 specimen-geometric.pdf: specimen-geometric.tex florilegium.sty $(LUA)
 	$(LUALATEX) specimen-geometric.tex
+specimen-chemistry.pdf: specimen-chemistry.tex florilegium.sty $(LUA)
+	$(LUALATEX) specimen-chemistry.tex
 
 # \florilegiumornament: single primitives in the text (issue #4)
 ornaments.pdf: ornaments.tex florilegium.sty $(LUA)
 	$(LUALATEX) ornaments.tex
 
-# the grown document with the geometric, the math and the shells theme, for
-# gallery/geometric.png, gallery/math.png and gallery/shells.png (its second page)
-build/geometric.pdf build/math.pdf build/shells.pdf: build/%.pdf: florilegium-grow.tex florilegium.sty florilegium-grow.lua $(LUA) text-methods.tex text-growth.tex text-sharing.tex
+# the grown document with each theme, for gallery/geometric.png, gallery/math.png,
+# gallery/shells.png, gallery/chemistry.png and gallery/glass.png (its second page)
+build/geometric.pdf build/math.pdf build/shells.pdf build/chemistry.pdf build/glass.pdf: build/%.pdf: florilegium-grow.tex florilegium.sty florilegium-grow.lua $(LUA) text-methods.tex text-growth.tex text-sharing.tex
 	mkdir -p build
 	$(LUALATEX) -jobname=build/$* "\PassOptionsToPackage{theme=$*}{florilegium}\input{florilegium-grow.tex}"
 
@@ -105,6 +107,10 @@ pscheck:
 luacheck:
 	$(RUN) luacheck .
 
+# the molecule models against what PubChem records, the atoms against NIST (tools/chemcheck.lua)
+chemcheck:
+	$(RUN) texlua tools/chemcheck.lua
+
 # l3build's regression tests (build.lua, testfiles/), ~10 s: each test's pages, every drawing
 # on them by its md5, against the log saved beside it; after an intended change:
 # $(RUN) l3build save <test>, and look at the pages
@@ -119,12 +125,14 @@ TAGGING ?= check
 check-tagging:
 	docker run --rm -u "$$(id -u):$$(id -g)" -e HOME=/tmp -e TEXMFVAR=/tmp/texmf-var -e TEXMFCACHE=/tmp/texmf-var -e diffexe="diff -u" -v "$$PWD":/work -w /work ghcr.io/xu-cheng/texlive-alpine:latest l3build $(TAGGING) -c config-tagging $(if $(filter save,$(TAGGING)),tagging)
 
-preview: florilegium.pdf florilegium-grow.pdf showcase.pdf spread.pdf specimen-geometric.pdf ornaments.pdf build/geometric.pdf build/math.pdf build/shells.pdf
+preview: florilegium.pdf florilegium-grow.pdf showcase.pdf spread.pdf specimen-geometric.pdf ornaments.pdf build/geometric.pdf build/math.pdf build/shells.pdf build/chemistry.pdf build/glass.pdf
 	mkdir -p gallery build
 	pdftoppm -png -r 110 -singlefile ornaments.pdf gallery/ornaments
 	pdftoppm -png -r 60 -f 2 -l 2 -singlefile build/geometric.pdf gallery/geometric
 	pdftoppm -png -r 60 -f 2 -l 2 -singlefile build/math.pdf gallery/math
 	pdftoppm -png -r 60 -f 2 -l 2 -singlefile build/shells.pdf gallery/shells
+	pdftoppm -png -r 60 -f 2 -l 2 -singlefile build/chemistry.pdf gallery/chemistry
+	pdftoppm -png -r 60 -f 2 -l 2 -singlefile build/glass.pdf gallery/glass
 	pdftoppm -png -r 60 -f 1 -l 1 -singlefile florilegium.pdf gallery/preview-authored
 	pdftoppm -png -r 60 -f 1 -l 1 -singlefile florilegium-grow.pdf gallery/preview-grown
 	pdftoppm -png -r 50 -singlefile specimen-geometric.pdf gallery/specimen-geometric
@@ -173,4 +181,4 @@ playground:
 clean:
 	rm -rf build *.aux *.log *.out *.toc *.synctex.gz
 
-.PHONY: all zip gallery animation preview postscript pscheck luacheck check check-tagging svg bench social playground clean
+.PHONY: all zip gallery animation preview postscript pscheck luacheck chemcheck check check-tagging svg bench social playground clean

@@ -1,0 +1,69 @@
+% !TEX program = lualatex
+%% specimen-chemistry.tex -- the glassware and the molecule models of florilegium-chemistry.lua,
+%% drawn with \florilegiumdraw. LuaLaTeX:
+%%   lualatex specimen-chemistry.tex
+\documentclass{article}
+\usepackage[a4paper,margin=1cm]{geometry}
+\renewcommand\rmdefault{cmr}\renewcommand\sfdefault{cmss}\renewcommand\ttdefault{cmtt}
+\usepackage[T1]{fontenc}
+\usepackage[nomargin,theme=chemistry]{florilegium}
+\pagestyle{empty}
+\newcommand\lab[2]{\node[font=\sffamily\scriptsize,gray] at #1 {#2};}
+\newcommand\at[3][0]{\begin{scope}[shift={#2},rotate=#1]#3\end{scope}}
+\begin{document}
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[gray!30] (0,0) rectangle (19,27.5);
+  \at{(2,24.6)}{\florilegiumdraw{testtube}{1.7}}
+  \at{(5.5,24.6)}{\florilegiumdraw{beaker}{1.6}}
+  \at{(9.5,24.6)}{\florilegiumdraw{conical}{1.7}}
+  \at{(13.5,24.6)}{\florilegiumdraw{roundflask}{1.7}}
+  \at{(17,24.6)}{\florilegiumdraw{volumetric}{1.9}}
+  \lab{(9.5,22.3)}{test tube, beaker, conical flask, round-bottomed flask, volumetric flask (full to its ring)}
+  \at{(2,19.3)}{\florilegiumdraw{cylinder}{1.9}}
+  \at{(5.8,19.3)}{\florilegiumdraw{retort}{1.9}}
+  \at{(9.8,19.3)}{\florilegiumdraw{funnel}{1.5}}
+  \at{(12.4,19.3)}{\florilegiumdraw{burette}{2.1}}
+  \at{(15,19.3)}{\florilegiumdraw{bottle}{1.6}}
+  \at{(17.6,19.3)}{\florilegiumdraw{burner}{1.7}}
+  \lab{(9.5,16.8)}{graduated cylinder, retort, funnel, burette, reagent bottle, burner}
+  \at{(2,14.3)}{\florilegiumdraw{conical}{1.5, {tilt=28, fill=0.5}}}
+  \at{(5.6,14.3)}{\florilegiumdraw{roundflask}{1.5, {tilt=-35, fill=0.45, copper=true}}}
+  \at[40]{(9,14.3)}{\florilegiumdraw{testtube}{1.5, {fill=0.5}}}
+  \at{(12,14.3)}{\florilegiumdraw{beaker}{1.3, {fill=0.7, copper=true, bubbles=6}}}
+  \at{(14.6,14.3)}{\florilegiumdraw{bottle}{1.3, {fill=0.3, tone=0.3}}}
+  \foreach \k in {0,...,3}{\at{(16.3+0.75*\k,14.3)}{\florilegiumdraw{testtube}{1.2}}}
+  \lab{(9.5,12.2)}{tilted by a key and by a rotated scope (the liquid stays level), the liquid's keys, four from one name}
+  \at{(2,9.7)}{\florilegiumdraw{water}{1.3}}
+  \at{(5.4,9.7)}{\florilegiumdraw{carbondioxide}{1.5}}
+  \at{(9,9.7)}{\florilegiumdraw{ammonia}{1.4}}
+  \at{(12.6,9.7)}{\florilegiumdraw{methane}{1.5}}
+  \at{(16.5,9.7)}{\florilegiumdraw{ethanol}{1.8}}
+  \lab{(9.5,7.6)}{water, carbon dioxide, ammonia, methane, ethanol}
+  \at{(3,4.6)}{\florilegiumdraw{benzene}{2}}
+  \at{(8,4.6)}{\florilegiumdraw{salt}{2}}
+  \at{(11.6,5.4)}{\florilegiumdraw{conical}{0.5}}
+  \at{(12.8,5.4)}{\florilegiumdraw{retort}{0.5}}
+  \at{(14,5.4)}{\florilegiumdraw{bottle}{0.5}}
+  \at{(15.2,5.4)}{\florilegiumdraw{burner}{0.5}}
+  \at{(16.4,5.4)}{\florilegiumdraw{water}{0.4}}
+  \at{(17.6,5.4)}{\florilegiumdraw{benzene}{0.5}}
+  \at{(11.6,3.8)}{\florilegiumdraw{ghost}{"roundflask", {s=0.9}}}
+  \at{(14,3.8)}{\florilegiumdraw{ghost}{"beaker", {s=0.9}}}
+  \at{(16.4,3.8)}{\florilegiumdraw{ghost}{"methane", {s=0.9}}}
+  \lab{(9.5,1.6)}{benzene, a cube of rock salt, the figures small, and as ghosts}
+\end{tikzpicture}
+\newpage
+\begin{tikzpicture}[x=1cm,y=1cm]
+  \draw[gray!30] (0,0) rectangle (19,27.5);
+  \foreach \z in {1,...,5}{\at{(-1.3+3.6*\z,24.6)}{\florilegiumdraw{atom}{1.5, {z=\z}}}}
+  \foreach \z in {6,...,10}{\at{(-19.3+3.6*\z,20.6)}{\florilegiumdraw{atom}{1.5, {z=\z}}}}
+  \lab{(9.5,18.4)}{the atoms of hydrogen, helium, lithium, beryllium, boron; carbon, nitrogen, oxygen, fluorine, neon}
+  \at{(4.5,14.4)}{\florilegiumdraw{naphthalene}{2.4, {spin=0}}}
+  \at{(13.5,14.4)}{\florilegiumdraw{caffeine}{2.8, {spin=0}}}
+  \lab{(9.5,11.2)}{naphthalene, caffeine}
+  \at{(4.5,7)}{\florilegiumdraw{vanillin}{2.8, {spin=0}}}
+  \at{(13.5,7)}{\florilegiumdraw{aspirin}{2.8, {spin=0}}}
+  \lab{(9.5,3.4)}{vanillin, aspirin}
+  \lab{(9.5,2.6)}{A flat model leaves out the hydrogens on carbon, as a skeletal formula does. Carbon is dark, nitrogen mid blue, oxygen copper, hydrogen pale.}
+\end{tikzpicture}
+\end{document}

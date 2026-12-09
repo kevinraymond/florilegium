@@ -37,7 +37,7 @@ hand-designed shapes.
 | `aging` | the garden ages from spring on the first page to autumn on the last (grown only; two runs, for the page count) |
 | `novisitors` | no butterflies, bees, beetles, dragonflies, caterpillars, snails or birds |
 | `noshells` | no shells on the margin's ground (see [shells](shells.md)) |
-| `theme=geometric`, `theme=math`, `theme=shells` | another drawing, or another composition (see [themes](themes.md)) |
+| `theme=geometric`, `theme=math`, `theme=shells`, `theme=chemistry`, `theme=glass` | another drawing, or another composition (see [themes](themes.md)) |
 | `density=0.4` | less in the margin, down to a single vine at `0.05` (grown only) |
 | `intensity=0.6` | a paler margin, from `1` as painted to `0.3` faint |
 | `headpieces` | a headpiece of Gothic tracery over every `\section`, a vine up its jamb from the margin (standard classes; see [tracery](tracery.md)) |
@@ -214,4 +214,5 @@ TikZ library](tikz.md)'s pics.
 
 With a theme, its primitives can be drawn by name too: `\florilegiumdraw{crystal}{1.0}` under
 `theme=geometric` (see `specimen-geometric.tex`), `\florilegiumdraw{knot}{1.2}` under
-`theme=math`.
+`theme=math`, `\florilegiumdraw{retort}{1.5}` under `theme=chemistry` or `theme=glass` (see
+`specimen-chemistry.tex`).
