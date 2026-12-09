@@ -292,23 +292,25 @@ those plants bring.*
 | headpieces, and the tracery pic | 2.1 | set over a heading, or a pic; the margin's branch grown to its vine | **procedural** windows of Gothic tracery from a genome | Lua (LuaLaTeX); the pic also in pure TikZ |
 | shells on the ground, and the shell pic | 2.1 | laid on the margin's ground beside the root, or a pic | **procedural** shells from genomes | Lua (LuaLaTeX); the pic also in pure TikZ |
 | shells theme | 2.1 | **procedural**, packed along the wrack | **procedural** shells from genomes, among hand-designed wrack | Lua (LuaLaTeX) |
+| chemistry theme | 2.2 | **procedural**, packed into the free space | hand-designed glassware and models of molecules; an atom drawn by rule from its element's number | Lua (LuaLaTeX) |
+| glass theme | 2.2 | **procedural**, grown | hand-designed kinds, as glassware | Lua (LuaLaTeX) |
 | SVG without TeX, and the playground | both | as that release's margin | as that release's margin | any Lua 5.3 or 5.4, a browser |
 | PostScript (`postscript/florilegium.ps`) | both | **procedural**, grown | hand-designed kinds (1.3's garden) | PostScript |
 
 A species page draws about 1.7 times as much as a 1.3 page, and takes a little under twice as
 long:
 
-| | 1.3 | 2.1 |
+| | 1.3 | 2.2 |
 |---|---|---|
 | ten pages of text, no margin (LuaLaTeX) | 0.4 s, 33 KB | 0.4 s, 33 KB |
-| the same ten pages with the grown margin (LuaLaTeX) | 7.2 s, 6.3 MB | 12.5 s, 10.4 MB |
-| what the margin adds to a page | 0.68 s, 0.63 MB | 1.21 s, 1.0 MB |
-| one TikZ strip of three plants, pdfLaTeX, pure TikZ | not in 1.3 | 107 s, 1.5 MB (7.3 million words of TeX's memory) |
-| the same strip, LuaLaTeX, pure TikZ (`engine=tikz`) | not in 1.3 | 118 s, 1.5 MB |
+| the same ten pages with the grown margin (LuaLaTeX) | 7.2 s, 6.3 MB | 12.5 s, 10.7 MB |
+| what the margin adds to a page | 0.68 s, 0.63 MB | 1.22 s, 1.1 MB |
+| one TikZ strip of three plants, pdfLaTeX, pure TikZ | not in 1.3 | 105 s, 1.5 MB (7.3 million words of TeX's memory) |
+| the same strip, LuaLaTeX, pure TikZ (`engine=tikz`) | not in 1.3 | 117 s, 1.5 MB |
 | the same strip, LuaLaTeX, Lua engine (the default) | not in 1.3 | 0.9 s, 0.6 MB |
 
 *`tools/bench.tex` (seed 7, the last page short) and `tools/bench-tikz.tex`, timed on
-2026-11-17 on an Intel Core i9-13900K with LuaHBTeX 1.17.0 (TeX Live 2023), each time the
+2026-12-09 on an Intel Core i9-13900K with LuaHBTeX 1.17.0 (TeX Live 2023), each time the
 median of three runs (pure TikZ: one run). What the margin adds is the difference from the same
 text without one (option `nomargin`), per page. `make bench` measures every row again.*
 

@@ -21,7 +21,7 @@ local ink = require("florilegium-ink")
 local figs = require("florilegium-figures")
 local FIG, FAM = figs.figures, figs.families
 local M = {}
-M.version = "2.1.0"                 -- the release; florilegium.lua checks that every file has the same
+M.version = "2.2.0"                 -- the release; florilegium.lua checks that every file has the same
 
 local sin, sqrt, pi, floor, max, min = math.sin, math.sqrt, math.pi, math.floor, math.max, math.min
 local tone = ink.tone

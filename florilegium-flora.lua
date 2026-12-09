@@ -10,7 +10,7 @@
 
 local ink = require("florilegium-ink")
 local M = {}
-M.version = "2.1.0"                 -- the release; florilegium.lua checks that every file has the same
+M.version = "2.2.0"                 -- the release; florilegium.lua checks that every file has the same
 
 local sin, cos, sqrt, pi, abs, floor, max, min = math.sin, math.cos, math.sqrt, math.pi, math.abs, math.floor, math.max, math.min
 local tone, white = ink.tone, ink.white

@@ -94,6 +94,8 @@ echo "| TikZ pics (\\usetikzlibrary{florilegium}) | $nname | **procedural**, eac
 echo "| shells on the ground, the shell pic (2.1.0) | $nname | laid on the margin's ground beside the root, or a pic | **procedural** shells from genomes | Lua (LuaLaTeX); the pic also in pure TikZ |"
 echo "| shells theme (2.1.0) | $nname | **procedural**, packed along the wrack | **procedural** shells from genomes, among hand-designed wrack | Lua (LuaLaTeX) |"
 echo "| headpieces, the tracery pic (2.1.0) | $nname | set over a heading, or a pic; the margin's branch grown to its vine | **procedural** windows of Gothic tracery from a genome | Lua (LuaLaTeX); the pic also in pure TikZ |"
+echo "| chemistry theme (2.2.0) | $nname | **procedural**, packed into the free space | hand-designed glassware and models of molecules; an atom drawn by rule from its element's number | Lua (LuaLaTeX) |"
+echo "| glass theme (2.2.0) | $nname | **procedural**, grown | hand-designed kinds, as glassware | Lua (LuaLaTeX) |"
 echo "| SVG without TeX, and the playground | both | as that release's margin | as that release's margin | any Lua 5.3/5.4, a browser |"
 echo "| PostScript (postscript/florilegium.ps) | both | **procedural**, grown | hand-designed kinds (v1.3's garden) | PostScript |"
 echo
