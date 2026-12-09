@@ -1,12 +1,12 @@
 This is a generated file for the l3build validation system.
 Don't change this file in any respect.
-florilegium: grew 4624 cells, 70 motifs, 589 stem points, 5071 KB; visitors: caterpillar, butterfly, bumblebee, hoverfly, honeybee
+florilegium: grew 4624 cells, 68 motifs, 586 stem points, 4889 KB; visitors: caterpillar, butterfly, dragonfly, honeybee
 florilegium: species daisy 1342714509, rose 1129368626, lily 2139106263, borage 837473715
 florilegium test: page 1, 3 drawings
-  1. md5 713b6eda875ad490638e9302ffcf161a, 5192721 bytes
+  1. md5 fd259c5fc805b02fd2b0a1c18bab1624, 5006840 bytes
   2. md5 393acbd48fa10bbaf0764eb7777df4c7, 3287 bytes
   3. md5 a1b7a9328603a37e1d9026aa1d584a1e, 90490 bytes
-  grew: bee 0, bells 0, blossoms 0, bud 0, budding 0, budding:1 8, budding:2 4, budding:3 3, budding:4 0, butterfly 0, cyme 0, fern 2, flower 0, g:bloom 0, g:budding 15, g:leaf 11, g:spray 26, g:tendril 4, g:unit 8, g:visitor 4, leaf 0, leaf:1 8, leaf:2 2, leaf:4 1, lily 0, seedhead 0, spray:1 16, spray:2 3, spray:3 6, spray:4 1, sprig 0, tendril 0, tendril:2 4, umbel 0, unit:1 3, unit:2 2, unit:3 1, unit:4 2, visitor:1 1, visitor:2 1, visitor:3 1, visitor:4 1, visitor:stem 0 [1
+  grew: bee 0, bells 0, blossoms 0, bud 0, budding 0, budding:1 9, budding:2 8, budding:3 1, budding:4 2, butterfly 0, cyme 0, fern 2, flower 0, g:bloom 0, g:budding 20, g:leaf 8, g:spray 24, g:tendril 3, g:unit 8, g:visitor 3, leaf 0, leaf:1 7, leaf:2 1, leaf:4 0, lily 0, seedhead 0, spray:1 12, spray:2 5, spray:3 4, spray:4 3, sprig 0, tendril 0, tendril:2 3, umbel 0, unit:1 3, unit:2 2, unit:3 2, unit:4 1, visitor:1 1, visitor:2 0, visitor:3 1, visitor:4 0, visitor:stem 1 [1
 ]
 florilegium: grew 9893 cells, 206 motifs, 1324 stem points, 7819 KB; visitors: snail
 florilegium: species eudicot 1145564469, rose 1129368626, lily 2139106263, borage 837473715

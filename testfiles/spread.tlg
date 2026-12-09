@@ -1,11 +1,11 @@
 This is a generated file for the l3build validation system.
 Don't change this file in any respect.
-florilegium: grew 4609 cells, 81 motifs, 594 stem points, 4747 KB; visitors: none
+florilegium: grew 4609 cells, 70 motifs, 575 stem points, 4117 KB; visitors: none
 florilegium: species eudicot 325044308, columbine 1511394489, lily 1583415831, daisy 2000561335
 florilegium test: page 1, 2 drawings
-  1. md5 ba89f116254d19283342fb02edbb8afd, 4861090 bytes
+  1. md5 4368b8740a82b80d465c9ce72bc73827, 4216313 bytes
   2. md5 8adb7afad9cf806bc75f6c9dfe89e91e, 3273 bytes
-  grew: bee 0, bells 0, bloom:1 1, blossoms 0, bud 0, budding 0, budding:1 14, budding:2 8, budding:3 6, budding:4 1, butterfly 0, cyme 0, fern 4, flower 0, g:bloom 1, g:budding 29, g:leaf 12, g:spray 19, g:tendril 7, g:unit 9, g:visitor 0, leaf 0, leaf:1 8, leaf:2 4, leaf:4 0, lily 0, seedhead 0, spray:1 15, spray:2 2, spray:3 2, spray:4 0, sprig 0, tendril 0, tendril:2 7, umbel 0, unit:1 4, unit:2 3, unit:3 2, unit:4 0, visitor:1 0, visitor:2 0, visitor:3 0, visitor:4 0, visitor:stem 0 [1
+  grew: bee 0, bells 0, bloom:1 2, blossoms 0, bud 0, budding 0, budding:1 8, budding:2 10, budding:3 4, budding:4 0, butterfly 0, cyme 0, fern 4, flower 0, g:bloom 2, g:budding 22, g:leaf 9, g:spray 22, g:tendril 2, g:unit 9, g:visitor 0, leaf 0, leaf:1 6, leaf:2 2, leaf:4 1, lily 0, seedhead 0, spray:1 11, spray:2 9, spray:3 2, spray:4 0, sprig 0, tendril 0, tendril:2 2, umbel 0, unit:1 2, unit:2 5, unit:3 2, unit:4 0, visitor:1 0, visitor:2 0, visitor:3 0, visitor:4 0, visitor:stem 0 [1
 ]
 florilegium: grew 4604 cells, 78 motifs, 604 stem points, 4791 KB; visitors: snail, caterpillar
 florilegium: species eudicot 325044308, columbine 1511394489, lily 1583415831, daisy 2000561335
