@@ -139,11 +139,11 @@ and in total darkness.
 
 | one strip of three plants, 21 cm tall | time | PDF |
 |---|---|---|
-| pdfLaTeX, pure TikZ | 107 s | 1.5 MB |
-| LuaLaTeX, pure TikZ (`engine=tikz`) | 118 s | 1.5 MB |
+| pdfLaTeX, pure TikZ | 105 s | 1.5 MB |
+| LuaLaTeX, pure TikZ (`engine=tikz`) | 117 s | 1.5 MB |
 | LuaLaTeX, Lua engine (the default) | 0.9 s | 0.6 MB |
 
-*`tools/bench-tikz.tex`, timed by `make bench` on 2026-11-17 (Intel Core i9-13900K, TeX Live
+*`tools/bench-tikz.tex`, timed by `make bench` on 2026-12-09 (Intel Core i9-13900K, TeX Live
 2023).*
 
 ## pdfLaTeX's memory
