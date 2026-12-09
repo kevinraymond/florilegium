@@ -13,12 +13,12 @@ Module florilegium Warning: \florilegiumhide[4, x, 11 - 12 , 15-] left out 15-, 
 florilegium test: page 3, 0 drawings [3]
 florilegium test: page 4, 0 drawings [4]
 florilegium test: page 5, 0 drawings [5]
-florilegium: grew 4614 cells, 75 motifs, 578 stem points, 4604 KB; visitors: moth, butterfly, hoverfly
+florilegium: grew 4614 cells, 86 motifs, 624 stem points, 3923 KB; visitors: hoverfly, moth, butterfly
 florilegium: species columbine 1511394489, daisy 2000561335, lily 1583415831, borage 1548631455
 florilegium test: page 6, 2 drawings
-  1. md5 2e47c0b382ebc8d6ea2775a82c3d5811, 4714624 bytes
+  1. md5 0028f033f33d3f07ccd84a2b43ade71e, 4016866 bytes
   2. md5 412f0d1c41f7b70ee4068c08af4ca3c1, 3287 bytes
-  grew: bee 0, bells 0, blossoms 0, bud 0, budding 0, budding:1 15, budding:2 1, budding:3 4, budding:4 0, butterfly 0, cyme 0, fern 3, flower 0, g:bloom 0, g:budding 20, g:leaf 13, g:spray 21, g:tendril 6, g:unit 9, g:visitor 3, leaf 0, leaf:1 10, leaf:2 3, leaf:4 0, lily 0, seedhead 0, spray:1 12, spray:2 6, spray:3 3, spray:4 0, sprig 0, tendril 0, tendril:1 6, umbel 0, unit:1 6, unit:2 1, unit:3 2, unit:4 0, visitor:1 1, visitor:2 1, visitor:3 1, visitor:4 0 [6
+  grew: bee 0, bells 0, blossoms 0, bud 0, budding 0, budding:1 16, budding:2 5, budding:3 8, budding:4 0, butterfly 0, cyme 0, fern 3, flower 0, g:bloom 0, g:budding 29, g:leaf 9, g:spray 24, g:tendril 9, g:unit 9, g:visitor 3, leaf 0, leaf:1 7, leaf:2 2, leaf:4 0, lily 0, seedhead 0, spray:1 16, spray:2 3, spray:3 5, spray:4 0, sprig 0, tendril 0, tendril:1 9, umbel 0, unit:1 6, unit:2 1, unit:3 2, unit:4 0, visitor:1 1, visitor:2 1, visitor:3 1, visitor:4 0 [6
 ]
 LaTeX Font Info:    External font `cmex10' loaded for size
 (Font)              <10.95> on input line ....
