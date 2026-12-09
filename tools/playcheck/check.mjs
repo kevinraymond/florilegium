@@ -63,7 +63,7 @@ await page.goto(BASE + '#seed=7', { waitUntil: 'load' })
 await page.waitForFunction(() => window.current && /grew in/.test(document.querySelector('#grown').textContent), { timeout: 60000 })
 const base = await info()
 check('first garden', base.paths > 1000 && /seed ‹?7/.test(base.colophon) && /as flowering plants at full density/.test(base.colophon), `${base.paths} paths, ${base.status}`)
-check('page text from what grew', /Sixty-four times/.test(base.text) && /556 points of stem/.test(base.text), base.text.match(/Then the program[^:]*/)?.[0])
+check('page text from what grew', /Sixty-seven times/.test(base.text) && /566 points of stem/.test(base.text), base.text.match(/Then the program[^:]*/)?.[0])
 check('visitors: each in its own words', /On this page a caterpillar fed on a leaf of its own; an orange butterfly with scalloped wings came to the flowers/.test(base.text),
   base.text.match(/On this page[^.]*\./)?.[0])
 

@@ -1,0 +1,34 @@
+% chemistry.lvt -- the chemistry theme (issue #53): a page of separate figures, with a
+% heading's copper atom and a \florilegiumbloom for a retort; a second page whose text ends
+% early, so the figures fill the space under it; the same glassware and two models in the
+% line as ornaments; and a page of the glass theme, v1.3's plant blown in glass.
+\input{regression-test}
+\documentclass[11pt,a4paper]{article}
+\renewcommand\rmdefault{cmr}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,left=68mm,right=22mm,top=32mm,bottom=30mm,headsep=8mm]{geometry}
+\def\florilegiumseed{3}
+\usepackage[grown,sections,theme=chemistry]{florilegium}
+\directlua{require("fingerprint")}
+\newcount\paracount
+\newcommand\paras[1]{\paracount=0
+  \loop Glassware, models of molecules and atoms stand as separate figures down the margin,
+  each with paper around it. The glassware stands upright and its liquid lies level, a series
+  runs toward the corner, and a row of vessels stands on a shelf along the bottom.\par
+  \advance\paracount 1 \ifnum\paracount<#1 \repeat}
+\begin{document}
+\START
+\section{The laboratory}
+\paras{4}
+\florilegiumbloom[retort]
+\paras{7}
+\newpage
+\paras{2}
+\florilegiumornament{conical} \florilegiumornament{retort} \florilegiumornament{caffeine}
+\florilegiumornament{atom}
+\florilegiumtextend
+\newpage
+\florilegiumtheme{glass}
+\paras{10}
+\clearpage
+\END

@@ -321,7 +321,8 @@ usage: texlua florilegium-svg.lua [options] > page.svg      (lua 5.3 or 5.4 work
   --twoside         a two-sided document: the garden in the wider outer margin
   --textend LEN     the last page: the text ends LEN below the top of the text block
   --season S        spring, summer (default), autumn, or 0..1
-  --theme NAME      flora (default), geometric, math or shells (math: its text needs TeX, left out)
+  --theme NAME      flora (default), geometric, math, shells, chemistry or glass (math: its text
+                    needs TeX, left out)
   --density X       0.05..1 (default 1)      --intensity X   0..1 (default 1)
   --ink RRGGBB      (default 2456C4)         --accent RRGGBB (default B4662F)
   --novisitors      no visitors (insects, snails, birds)

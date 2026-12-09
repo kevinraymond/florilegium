@@ -211,8 +211,12 @@ The growth loop never knew what it was drawing, so a theme can redraw it. `theme
 cuts v1.3's plant from flat, straight-edged shapes, with crystals among the flowers.
 `theme=math` grows no plant at all, but figures, families of figures and equations that cascade
 down the margin and across the foot of the page. `theme=shells` lays shells sampled from genomes
-among strands of wrack, the document's cabinet of four low in the corner. [Themes](docs/themes.md)
-shows all three, and how to write one.
+among strands of wrack, the document's cabinet of four low in the corner. `theme=chemistry` is
+the laboratory: glassware, models of molecules and atoms as separate figures down the margin,
+and `theme=glass` grows the same glassware as a plant of tubing. [Themes](docs/themes.md) shows
+all five, and how to write one.
+
+<img src="gallery/chemistry.png" alt="a page with the chemistry theme" width="400"> <img src="gallery/glass.png" alt="a page with the glass theme" width="400">
 
 ## More in the margin
 
@@ -320,7 +324,7 @@ text without one (option `nomargin`), per page. `make bench` measures every row 
   sections and their vine, the initial's arch, and how a window is drawn.
 - [Shells](docs/shells.md) describes the shells' genome, the cabinet on the margin's ground, the
   pic, and how each kind is drawn.
-- [Themes](docs/themes.md) shows geometric, math and shells, and how to write a theme.
+- [Themes](docs/themes.md) shows geometric, math, shells, chemistry and glass, and how to write a theme.
 - [How it works](docs/how-it-works.md) follows the painting, the growth loop, the reading of the
   page, the initials and the animation.
 - [SVG, Typst and the browser](docs/svg-and-web.md) and [the PostScript port](postscript/README.md)
@@ -371,6 +375,12 @@ make playground             # the browser playground at http://localhost:8000/we
   (Journal of Paleontology, 1966), its ring placed as Okabe and Yoshimura reparameterize it
   (Scientific Reports, 2017), and its whorls touch where W times D is at most 1, as McGhee
   states it (Interface Focus, 2015).
+- The chemistry theme was suggested by froggygbs
+  ([#53](https://github.com/kevinraymond/florilegium/issues/53)). Its molecule models are checked
+  against the formula and the SMILES that [PubChem](https://pubchem.ncbi.nlm.nih.gov/) records for
+  each compound, and its atoms against NIST's
+  [*Atomic Weights and Isotopic Compositions*](https://physics.nist.gov/Compositions) (both read
+  2026-11-28; `tools/chemcheck.lua` holds the values and runs the check).
 - The tracery's periods are Thomas Rickman's names (*An Attempt to Discriminate the Styles
   of English Architecture*, 1817), and its cusped heads and foiled circles follow Sven
   Havemann and Dieter W. Fellner, [*Generative Parametric Design of Gothic Window

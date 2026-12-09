@@ -17,7 +17,7 @@ florilegium grows a margin of plants and their visitors beside a LuaLaTeX docume
 | `florilegium-pgfmath.lua` | pgfmath's arithmetic and pgf's random generator, replayed exactly (LPPL) |
 | `florilegium-tracery.lua`, `florilegium-shell.lua` | Gothic windows and headpieces; shells |
 | `florilegium-initial.lua` | decorated initials |
-| `florilegium-theme-*.lua`, `florilegium-figures.lua` | the themes (geometric, math, shells) and the math figures |
+| `florilegium-theme-*.lua`, `florilegium-figures.lua`, `florilegium-chemistry.lua` | the themes (geometric, math, shells, chemistry, glass), the math figures, and the glassware and molecule models |
 | `florilegium-svg.lua` | a page as SVG without TeX, and its command line |
 | `tikzlibraryflorilegium.code.tex`, `tikzlibraryflorilegium.tables.code.tex` | the TikZ library; the tables file is generated |
 | `*.tex` in the root | the demo documents, the manual (`florilegium-doc.tex`) and the body text (`text-*.tex`), which describes the method |
@@ -54,6 +54,7 @@ Look at the output before calling a change good: `pdftoppm -png -r 100 file.pdf 
 | a trait, a plan or a sampler | `texlua tools/tikztables.lua`, `tools/speciescheck.lua`, `tools/tikzcheck.lua 1 1000` |
 | the TikZ library or `florilegium-native.lua` | `tools/tikzcheck.lua draw quick` |
 | `florilegium-pgfmath.lua` | `tools/pgfmathcheck.lua 30000` |
+| a molecule model or the atom in `florilegium-chemistry.lua` | `tools/chemcheck.lua`, after adding its PubChem row there |
 | `web/` | `tools/playcheck` |
 | one of v1.3's primitives, or v1.3's path in `florilegium-grow.lua` | the same change in `postscript/florilegium.ps`, then `make pscheck` |
 | tagging in the `.sty` | `make check-tagging` |
@@ -82,7 +83,7 @@ Other people's code builds on these. Renaming or changing one is a breaking chan
 ### Determinism
 
 - Every primitive takes an rng. Layout code draws from `layout` and hands primitives `rng.fork()`, so a change inside a primitive doesn't move the layout. Never iterate a string-keyed table with `pairs()` where the order feeds an rng.
-- A new feature draws from a stream of its own (`ink.rng(seed * 7919 + N)`), so pages without it stay byte-identical. Taken: 13, 17, 41, 43, 101, 103, 211, 307, 401, 503, 601, 701, and `docseed * 104729 +` 307, 401, 701.
+- A new feature draws from a stream of its own (`ink.rng(seed * 7919 + N)`), so pages without it stay byte-identical. Taken: 13, 17, 41, 43, 47, 101, 103, 211, 307, 401, 503, 601, 701, and `docseed * 104729 +` 307, 401, 701.
 - The animation replays each `place()` closure several times and restores `rng` and `layout` between. A closure draws only from those two, forking inside itself; otherwise the last frame stops matching the page.
 - `density` and `intensity` reduce to the old arithmetic at 1: only multiply or divide by `D`, never add draws on the `D = 1` path.
 - A theme's page runs v1.3's code (the `else` of every `if comm` in `florilegium-grow.lua`), and `M.theme(nil)` stays the old path. A theme with `page(g, grow)` follows the animation contract and returns `{ rec, total }`; text in its captions reads left to right on a mirrored page too, and needs no package the user may not load.
@@ -116,6 +117,7 @@ Other people's code builds on these. Renaming or changing one is a breaking chan
 
 - The regression tests' logs were recorded with TeX Live 2023 (the Docker image, CI's `l3build` job). Another TeX Live may set the text differently, so record them there. The tagged-PDF test needs TeX Live 2026, and `make check-tagging` runs it in CI's image.
 - Every action is pinned to a full commit SHA with its version in a comment. Workflows default to `contents: read`, and checkouts use `persist-credentials: false`.
+- A job installs Ubuntu packages with `tools/apt-install.sh`, which stops an apt-get that hangs and tries again.
 - latex-action passes no environment variable into its container. Set one in `pre_compile`, or run a script as the compiler (`compiler: sh`).
 - Dependabot opens alerts and one grouped version-update PR a month, never one PR per dependency.
 

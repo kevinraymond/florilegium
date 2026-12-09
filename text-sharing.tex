@@ -1,18 +1,20 @@
 %% text-sharing.tex -- shared closing section
 \subsubsection{Building and sharing}
 
-The package is \texttt{florilegium.sty} with sixteen Lua files beside it. Of these,
-\texttt{florilegium.lua} is the glue to \TeX. The names of the other fifteen begin with
+The package is \texttt{florilegium.sty} with nineteen Lua files beside it. Of these,
+\texttt{florilegium.lua} is the glue to \TeX. The names of the other eighteen begin with
 \texttt{florilegium-}, because \TeX\ finds a file by its bare name, the document's folder
 first, and a generic name would lose to a file of the author's own. After the prefix come
 \texttt{ink} (geometry, color and PDF output), \texttt{flora} (the hand-designed primitives),
 \texttt{species} (the genomes), \texttt{native} (the species' organs), \texttt{shell} (the
 shells), \texttt{tracery} (the windows of Gothic tracery), \texttt{pgfmath} (the few numbers
 taken from \TeX's arithmetic), \texttt{authored} and \texttt{grow} (the two compositions),
-\texttt{initial} (the decorated initials), three themes and the figures one of them draws from
+\texttt{initial} (the decorated initials), five themes and what two of them draw from
 (\texttt{theme-geometric}, the same plant cut from flat shapes; \texttt{theme-math}, figures,
 symbols and equations cascading down the margin; \texttt{figures}; \texttt{theme-shells},
-shells among strands of wrack), and \texttt{svg}, which draws the same page as SVG without \TeX. Two more
+shells among strands of wrack; \texttt{theme-chemistry}, glassware, molecule models and atoms
+as separate figures; \texttt{theme-glass}, the plant blown in glass; \texttt{chemistry}, the
+glassware and the models), and \texttt{svg}, which draws the same page as SVG without \TeX. Two more
 files, \texttt{tikzlibraryflorilegium.code.tex} and its tables,
 are the TikZ library, which draws the species in pure TikZ. The package needs Lua\LaTeX\ and
 one compilation, at about a second per page. To share it, the three routes that work are, in
