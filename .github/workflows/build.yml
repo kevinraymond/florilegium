@@ -8,8 +8,8 @@ on:
 
 # Every action is pinned to a full commit SHA (the version is in the comment beside it);
 # Dependabot proposes new ones once a month. Jobs get only the permissions they need.
-# apt-get gives up on a mirror after 30 s and tries again, three times at most: a mirror that
-# stalled once held a job for its whole timeout.
+# Packages are installed with tools/apt-install.sh, which stops an apt-get that hangs and tries
+# again, since a stalled mirror once held a job until its timeout cancelled it.
 permissions:
   contents: read
 
@@ -35,7 +35,7 @@ jobs:
           TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || '' }}
         run: tools/versioncheck.sh ${TAG:+"$TAG"}
       - name: install Lua 5.3, 5.4 and luacheck
-        run: sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq && sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y -qq lua5.3 lua5.4 lua-check > /dev/null
+        run: tools/apt-install.sh lua5.3 lua5.4 lua-check
       - name: the Lua passes luacheck
         run: luacheck .
       - name: the same pages under both
@@ -165,16 +165,15 @@ jobs:
   # TeX Live may set the text differently, and a heading's flower moves with it).
   l3build:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: install TeX Live 2023 as tools/Dockerfile does
         run: |
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y -qq --no-install-recommends texlive-luatex texlive-latex-recommended \
-            texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern cm-super > /dev/null
+          tools/apt-install.sh --no-install-recommends texlive-luatex texlive-latex-recommended \
+            texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern cm-super
       - name: every test logs what was recorded
         run: l3build check
       - name: what differs
@@ -218,8 +217,7 @@ jobs:
           persist-credentials: false
       - name: install Ghostscript
         run: |
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y -qq --no-install-recommends ghostscript > /dev/null
+          tools/apt-install.sh --no-install-recommends ghostscript
       - name: the port draws what expected.txt records
         run: postscript/check.sh
 
@@ -230,16 +228,15 @@ jobs:
   # a pure-TikZ flower under pdfLaTeX are built there, so a file it lacks fails here.
   zip:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: install TeX Live 2023 as tools/Dockerfile does
         run: |
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 update -qq
-          sudo apt-get -o Acquire::Retries=3 -o Acquire::http::Timeout=30 install -y -qq --no-install-recommends texlive-luatex texlive-latex-recommended \
-            texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern cm-super > /dev/null
+          tools/apt-install.sh --no-install-recommends texlive-luatex texlive-latex-recommended \
+            texlive-latex-extra texlive-pictures texlive-fonts-recommended lmodern cm-super
       - name: the manual and the zip
         run: make zip && cp build/florilegium.zip .
       - name: unpacked into an empty folder, it builds

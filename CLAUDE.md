@@ -116,6 +116,7 @@ Other people's code builds on these. Renaming or changing one is a breaking chan
 
 - The regression tests' logs were recorded with TeX Live 2023 (the Docker image, CI's `l3build` job). Another TeX Live may set the text differently, so record them there. The tagged-PDF test needs TeX Live 2026, and `make check-tagging` runs it in CI's image.
 - Every action is pinned to a full commit SHA with its version in a comment. Workflows default to `contents: read`, and checkouts use `persist-credentials: false`.
+- A job installs Ubuntu packages with `tools/apt-install.sh`, which stops an apt-get that hangs and tries again.
 - latex-action passes no environment variable into its container. Set one in `pre_compile`, or run a script as the compiler (`compiler: sh`).
 - Dependabot opens alerts and one grouped version-update PR a month, never one PR per dependency.
 
