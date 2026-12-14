@@ -9,10 +9,9 @@
 "use strict";
 const ink = require("./ink.js");
 const flora = require("./flora.js");
-const D_ = require("./detmath.js");
 
 const F = flora;
-const { sin, cos, pow } = D_;
+const { sin, cos, pow } = Math;
 const sqrt = Math.sqrt, floor = Math.floor, max = Math.max, min = Math.min, abs = Math.abs;
 const pi = Math.PI;
 const rad = pi / 180;
@@ -22,7 +21,7 @@ const dist = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return sqrt
 const lerp = (a, b, t) => a + (b - a) * t;
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const norm = (x, y) => { const L = sqrt(x * x + y * y); if (L < 1e-9) return [0, 1]; return [x / L, y / L]; };
-const deg = (x, y) => D_.atan2(y, x) / rad;
+const deg = (x, y) => Math.atan2(y, x) / rad;
 
 const L_GHOST = 1, L_STEM = 2, L_LEAF = 3, L_AIRY = 4, L_BLOOM = 5, L_ACCENT = 6;
 const GRID = 0.2, REACH = 3.0, SMALLEST = 0.36, FILLMIN = 0.17;
@@ -138,22 +137,53 @@ function field(rects) {
   }
   let maxfree = 0;
   for (let i = 0; i < free.length; i++) if (free[i] > maxfree) maxfree = free[i];
+  // the lattice by column, for the loops below: rows[ix - ix0][iy - iy0] = i, or -1
+  let ix0 = Infinity, ix1 = -Infinity, iy0 = Infinity, iy1 = -Infinity;
+  for (let i = 0; i < gx.length; i++) {
+    const ix = floor(gx[i] / GRID), iy = floor(gy[i] / GRID);
+    if (ix < ix0) ix0 = ix; if (ix > ix1) ix1 = ix; if (iy < iy0) iy0 = iy; if (iy > iy1) iy1 = iy;
+  }
+  const nx = gx.length ? ix1 - ix0 + 1 : 0, ny = gx.length ? iy1 - iy0 + 1 : 0;
+  const rows = [];
+  for (let c = 0; c < nx; c++) rows.push(new Int32Array(ny).fill(-1));
+  for (let i = 0; i < gx.length; i++) rows[floor(gx[i] / GRID) - ix0][floor(gy[i] / GRID) - iy0] = i;
   const f = { x: gx, y: gy, free };
   f.each_near = function (x, y, R, fn) {
-    const ix1 = floor((x + R) / GRID), iy0 = floor((y - R) / GRID), iy1 = floor((y + R) / GRID);
-    for (let ix = floor((x - R) / GRID); ix <= ix1; ix++) {
-      for (let iy = iy0; iy <= iy1; iy++) {
-        const i = lat.get(key(ix, iy));
-        if (i !== undefined) fn(i);
-      }
+    const a0 = max(0, floor((x - R) / GRID) - ix0), a1 = min(nx - 1, floor((x + R) / GRID) - ix0);
+    const b0 = max(0, floor((y - R) / GRID) - iy0), b1 = min(ny - 1, floor((y + R) / GRID) - iy0);
+    for (let a = a0; a <= a1; a++) {
+      const col = rows[a];
+      for (let b = b0; b <= b1; b++) { const i = col[b]; if (i >= 0) fn(i); }
     }
   };
+  // a proxy disc: cells count it at k of its radius (k < 1 lets things overlap). Free only
+  // shrinks, so the largest free radius left bounds how far a disc can matter; it is
+  // measured again every 64 discs. A cell changes only if it is nearer than its free radius
+  // plus k r, which is tested squared before the root is taken (as florilegium-grow.lua does).
+  let ndisc = 0;
   f.disc = function (x, y, r, k) {
     if (k === undefined || k === null) k = 0.85;
-    f.each_near(x, y, r * k + maxfree, (i) => {
-      const d = dist(gx[i], gy[i], x, y) - k * r;
-      if (d < free[i]) free[i] = d;
-    });
+    ndisc++;
+    if (ndisc % 64 === 0) {
+      maxfree = 0;
+      for (let i = 0; i < free.length; i++) if (free[i] > maxfree) maxfree = free[i];
+    }
+    const kr = k * r, R = kr + maxfree + 1e-6;
+    const a0 = max(0, floor((x - R) / GRID) - ix0), a1 = min(nx - 1, floor((x + R) / GRID) - ix0);
+    const b0 = max(0, floor((y - R) / GRID) - iy0), b1 = min(ny - 1, floor((y + R) / GRID) - iy0);
+    for (let a = a0; a <= a1; a++) {
+      const col = rows[a];
+      for (let b = b0; b <= b1; b++) {
+        const i = col[b];
+        if (i < 0) continue;
+        const fi = free[i], dx = gx[i] - x, dy = gy[i] - y;
+        const lim = fi + kr;                       // (<= 0: nothing can get under fi)
+        if (lim > 0 && dx * dx + dy * dy < lim * lim * (1 + 1e-9)) {
+          const d = sqrt(dx * dx + dy * dy) - kr;
+          if (d < fi) free[i] = d;
+        }
+      }
+    }
   };
   f.free_at = function (x, y) {
     const i = lat.get(key(floor(x / GRID), floor(y / GRID)));
@@ -203,9 +233,13 @@ function page(g) {
       const [tx, ty] = norm(b[0] - a[0], b[1] - a[1]);
       const p = pts[i - 1];
       spts.push([p[0], p[1], tx, ty, lerp(w0, w1, (i - 1) / max(1, n - 1))]);
-      each_near(p[0], p[1], REACH, (j) => {
-        const d = dist(gx[j], gy[j], p[0], p[1]);
-        if (d < sdist[j]) sdist[j] = d;
+      const px = p[0], py = p[1];
+      each_near(px, py, REACH, (j) => {
+        const dx = gx[j] - px, dy = gy[j] - py, sj = sdist[j];
+        if (sj === HUGE || dx * dx + dy * dy < sj * sj * (1 + 1e-9)) {
+          const d = sqrt(dx * dx + dy * dy);
+          if (d < sj) sdist[j] = d;
+        }
       });
     }
   };

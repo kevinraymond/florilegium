@@ -1,10 +1,10 @@
-// Cross-check of ink.js against the reference florilegium-ink.lua (+ detmath); mirrors test/ink_case.lua.
+// Cross-check of ink.js against the reference florilegium-ink.lua ; mirrors test/ink_case.lua.
+// Numbers agree to ~1e-9 (see ref.js: near), the PDF operators to the last printed digit.
 "use strict";
-const { LUA, refdir } = require("./ref.js");
+const { LUA, refdir, near } = require("./ref.js");
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
-const D = require("../src/detmath.js");
 const ink = require("../src/ink.js");
 
 const buf = new DataView(new ArrayBuffer(8));
@@ -61,8 +61,8 @@ const s = ink.arclen(p); emit("arclen", s.total); ptsOut("arcs", s.map((v) => [v
 ptsOut("ribbon", ink.ribbon(p, (u) => 0.2 + 0.3 * u));
 ptsOut("catmull", ink.catmull(p, 5));
 ptsOut("bez", ink.sample(ink.bezier3(0, 0, 1, 3, 4, -1, 6, 2), 17, 0.1, 0.9));
-const o = ink.blade((v) => [v * 2, D.sin(v * 3)], 14, (v) => 0.4 * D.sin(Math.PI * v),
-  (v) => 0.3 * D.pow(v, 0.7), (v, side) => 0.05 * side * D.cos(9 * v));
+const o = ink.blade((v) => [v * 2, Math.sin(v * 3)], 14, (v) => 0.4 * Math.sin(Math.PI * v),
+  (v) => 0.3 * Math.pow(v, 0.7), (v, side) => 0.05 * side * Math.cos(9 * v));
 ptsOut("blade", o); ptsOut("bladec", o.c); ptsOut("bladen", o.nrm);
 ptsOut("blob", ink.blob(ink.rng(3), 1, 2, 0.7, 0.4, 0.3, 11));
 ptsOut("blob9", ink.blob(ink.rng(4), -1, 0, 0.5, 0.5, 0.2));
@@ -75,7 +75,7 @@ const LL = L.join("\n").split("\n");
 L.length = 0; L.push(...LL);
 const n = Math.max(ref.length, L.length);
 for (let i = 0; i < n; i++) {
-  if (ref[i] !== L[i]) {
+  if (!near(ref[i], L[i])) {
     if (bad++ < 5) {
       const a = (ref[i] || "").split(" "), b = (L[i] || "").split(" ");
       const j = a.findIndex((x, k) => x !== b[k]);

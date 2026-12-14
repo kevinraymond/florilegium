@@ -1,14 +1,14 @@
-// Cross-check of flora.js against the reference florilegium-flora.lua (+ detmath): each primitive many times,
+// Cross-check of flora.js against the reference florilegium-flora.lua (numbers within a tolerance, see ref.js: near): each primitive many times,
 // at different scales (level of detail), rotations and in "ghost" mode.
 // One case list serves both sides: for Lua it is printed as a table.
 "use strict";
-const { LUA, refdir } = require("./ref.js");
+const { LUA, refdir, near } = require("./ref.js");
 const fs = require("fs");
 const path = require("path");
 const { execFileSync } = require("child_process");
 const ink = require("../src/ink.js");
 const flora = require("../src/flora.js");
-const { fixed } = require("../src/fmt.js");
+const { fixed } = ink;
 const buf = new DataView(new ArrayBuffer(8));
 const hx = (x) => { buf.setFloat64(0, x); let r = ""; for (let i = 0; i < 8; i++) r += buf.getUint8(i).toString(16).padStart(2, "0"); return r; };
 
@@ -89,7 +89,7 @@ let bad = 0;
 const byName = {};
 cases.forEach((c, i) => {
   const js = run(c);
-  const ok = js === ref[i];
+  const ok = near(js, ref[i]);
   byName[c.name] = (byName[c.name] || 0) + (ok ? 0 : 1);
   if (!ok && bad++ < 4) {
     const a = ref[i] || "", b = js;

@@ -5,7 +5,7 @@
 **English.** This is a fork of [kevinraymond/florilegium](https://github.com/kevinraymond/florilegium),
 the procedurally grown Delft-blue margins for LuaLaTeX, adapted to put those gardens into e-books.
 It adds three things:
-- [`js/`](../js/README.md) — a JavaScript port of the garden generator, byte for byte the same SVG as the Lua, so an ePub can regrow a garden to the reader's screen;
+- [`js/`](../js/README.md) — a JavaScript port of the garden generator, the same garden as the Lua, so an ePub can regrow a garden to the reader's screen;
 - [`ebook-build/`](../ebook-build/SKILL.md) — a Claude skill, in Russian, that builds and verifies ePub, FB2 and MOBI from a Markdown manuscript, with gardens on part-title pages and in chapters;
 - [`examples/`](../examples/war-in-heaven/README.md) — a short story built every way the skill can build it.
 
@@ -29,7 +29,7 @@ Upstream's own README is [`README.md`](../README.md); everything there still hol
 
 | Папка | Что это |
 |---|---|
-| [`js/`](../js/README.md) | Порт генератора на JavaScript: страница с садом, заставка главы, концовка, плитка буквицы и скрипты живых страниц ePub. Один файл [`js/dist/florilegium-garden.js`](../js/dist/florilegium-garden.js), около 135 КБ, без зависимостей |
+| [`js/`](../js/README.md) | Порт генератора на JavaScript: страница с садом, заставка главы, концовка, плитка буквицы и скрипты живых страниц ePub. Один файл [`js/dist/florilegium-garden.js`](../js/dist/florilegium-garden.js), около 130 КБ, без зависимостей |
 | [`ebook-build/`](../ebook-build/SKILL.md) | Скилл для Claude: сборка ePub, FB2, MOBI, Markdown и фрагментов из глав в Markdown, проверка готовых файлов, режимы, альфа-сборки, сады, переносимый комплект проекта |
 | [`examples/war-in-heaven/`](../examples/war-in-heaven/README.md) | Рассказ «Война в Раю», собранный тремя способами: спокойно, с садами, с живым садом |
 | всё остальное | florilegium [v1.3](https://github.com/kevinraymond/florilegium/releases/tag/v1.3) как есть |
@@ -100,9 +100,9 @@ FB2 и MOBI (здесь их показывает Calibre). Текст пове�
 - **Calibre из apt ломается от `lxml` из pip.** `setup_env.sh` это чинит.
 
 **Один и тот же сад везде**
-- **Синус в браузере и в Lua может отличаться в последнем бите**, а сад растёт жадно: одна такая разница уводит ветку в другую клетку, и дальше растёт другой сад. В порте своя математика (sin, cos, atan, log, exp, pow по алгоритмам fdlibm, только из `+ − × ÷`), одинаковая в JS и Lua.
-- **Ещё три ловушки порта.** `^` в Lua не переопределить, поэтому в эталоне он переписан в вызов функции. `%.Nf` в printf округляет точные половинки к чётному, а `toFixed` — нет. `0` в Lua — истина, поэтому `x or d` нельзя переводить как `x || d`.
-- **Итог сверки:** 96 страниц разных форматов, зеркальные, сезоны, плотность — байт в байт с `florilegium-svg.lua`. Сверка пересобирает эталон из Lua этого репозитория при каждом запуске (`js/test/`).
+- **Синус в браузере и в Lua может отличаться в последнем бите**, а сад растёт жадно: одна такая разница может увести ветку в другую клетку. Раньше в порте была своя математика (fdlibm), одинаковая в JS и Lua; теперь движок берёт встроенные `Math` и `toFixed`: сад перерастает при каждом показе страницы, и одного и того же рисунка на одной платформе достаточно, а файл стал меньше.
+- **Ловушка порта:** `0` в Lua — истина, поэтому `x or d` нельзя переводить как `x || d`.
+- **Сверка** (`js/test/`) идёт по Lua этого репозитория: числа примитивов с допуском, а 30 страниц разных форматов (зеркальные, сезоны, плотность) рисуются в Chromium из JS и из Lua и сравниваются как картинки: доля закрашенного листа и пустой блок текста.
 
 ## Быстрый старт
 
@@ -132,7 +132,7 @@ python3 ../../ebook-build/scripts/build_book.py --config book.json --all-modes
 Порт сверен с релизом [v1.3](https://github.com/kevinraymond/florilegium/releases/tag/v1.3), и форк стоит на нём. Автор решил не держать вторую реализацию у себя, поэтому порт живёт здесь. Обновляться лучше до следующего тега, а не до любого коммита в `main`: **Sync fork** на странице репозитория или `git merge v1.4`. После этого прогоните сверку порта, она скажет, если автор поменял рисунок:
 
 ```bash
-LUA=lua5.4 node js/test/page_cross.js
+LUA=lua5.4 node js/test/page_pixels.js
 ```
 
 ## Лицензии и благодарности

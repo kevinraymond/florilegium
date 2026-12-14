@@ -1,22 +1,10 @@
--- ref_page.lua -- the reference florilegium page for cross-checking the port.
---   texlua ref_page.lua <ref-dir> <native|det> <out.svg> key=value ...
--- native: __pow = the native ^, built-in math (checks the ^ substitution);
--- det:    sin, cos, atan, log and pow from detmath.lua, what the JS port is checked against.
-local refdir, mode, out = arg[1], arg[2], arg[3]
-local here = arg[0]:match("^(.*)[/\\]") or "."
-package.path = refdir .. "/?.lua;" .. here .. "/?.lua;" .. package.path
-
-if mode == "det" then
-  local D = require("detmath")
-  math.sin, math.cos, math.log = D.sin, D.cos, D.log
-  math.atan = function(y, x) if x == nil then return D.atan(y) end return D.atan2(y, x) end
-  __pow = D.pow
-else
-  __pow = function(a, b) return a ^ b end
-end
+-- ref_page.lua -- the repo's florilegium page, for comparing the port's pictures with it.
+--   lua5.4 ref_page.lua <repo-dir> <out.svg> key=value ...
+local refdir, out = arg[1], arg[2]
+package.path = refdir .. "/?.lua;" .. package.path
 
 local o = { head = false }
-for i = 4, #arg do
+for i = 3, #arg do
   local k, v = arg[i]:match("^([%w_]+)=(.*)$")
   if v == "true" then v = true elseif v == "false" then v = false end
   o[k] = v

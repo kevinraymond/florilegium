@@ -1,18 +1,15 @@
--- The ink cross-check script: Lua side (reference florilegium-ink.lua + detmath).
+-- The ink cross-check script: Lua side (the repo's florilegium-ink.lua).
 -- texlua ink_case.lua <ref-dir> <out.txt>
 local refdir, out = arg[1], arg[2]
 local here = arg[0]:match("^(.*)[/\\]") or "."
-package.path = refdir .. "/?.lua;" .. here .. "/../lua/?.lua;" .. package.path
-local D = require("detmath")
-math.sin, math.cos, math.log = D.sin, D.cos, D.log
-math.atan = function(y, x) if x == nil then return D.atan(y) end return D.atan2(y, x) end
-__pow = D.pow
+package.path = refdir .. "/?.lua;" .. package.path
 local streams = {}
 tex = { sprint = function() end }
 luatexbase = { registernumber = function() return 0 end }
 node = { new = function() return {} end, write = function(n) streams[#streams + 1] = n.data end }
 
 local ink = require("florilegium-ink")
+ink.set_backend("svg")   -- the elements the JS port writes
 local L = {}
 local function hx(x) return (string.pack(">d", x):gsub(".", function(c) return string.format("%02x", c:byte()) end)) end
 local function emit(tag, ...) local t = { tag } for _, v in ipairs({ ... }) do t[#t + 1] = type(v) == "number" and hx(v) or tostring(v) end L[#L + 1] = table.concat(t, " ") end
@@ -69,7 +66,7 @@ pts_out("ribbon", ink.ribbon(p, function(u) return 0.2 + 0.3 * u end))
 pts_out("catmull", ink.catmull(p, 5))
 pts_out("bez", ink.sample(ink.bezier3(0, 0, 1, 3, 4, -1, 6, 2), 17, 0.1, 0.9))
 local o, ce, nn = ink.blade(function(v) return v * 2, math.sin(v * 3) end, 14, function(v) return 0.4 * math.sin(math.pi * v) end,
-  function(v) return 0.3 * __pow(v, 0.7) end, function(v, side) return 0.05 * side * math.cos(9 * v) end)
+  function(v) return 0.3 * v ^ 0.7 end, function(v, side) return 0.05 * side * math.cos(9 * v) end)
 pts_out("blade", o) pts_out("bladec", ce) pts_out("bladen", nn)
 pts_out("blob", ink.blob(ink.rng(3), 1, 2, 0.7, 0.4, 0.3, 11))
 pts_out("blob9", ink.blob(ink.rng(4), -1, 0, 0.5, 0.5, 0.2))

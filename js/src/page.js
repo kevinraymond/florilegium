@@ -5,7 +5,7 @@
 "use strict";
 const ink = require("./ink.js");
 const grow = require("./grow.js");
-const { fixed } = require("./fmt.js");
+const fixed = ink.fixed;
 
 const floor = Math.floor;
 const idiv = (a, b) => floor(a / b);          // Lua integer // for non-negatives
@@ -61,83 +61,6 @@ function html(h) {
   return [xcolor(parseInt(h.slice(0, 2), 16)), xcolor(parseInt(h.slice(2, 4), 16)), xcolor(parseInt(h.slice(4, 6), 16))];
 }
 
-// ---------------------------------------------------------------- PDF -> SVG
-function hex(r, g, b) {
-  const c = (v) => Math.max(0, Math.min(255, floor(Number(v) * 255 + 0.5)));
-  return "#" + [c(r), c(g), c(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-const num = (t) => t.replace(/\.0$/, "");
-const fmtg = (x) => String(Number(x.toPrecision(6)));   // %g for fractions 0..1
-
-function translate(stream, out, id) {
-  let st = { fill: "#000000", stroke: "#000000", w: "1", op: 1, mult: false };
-  const stack = [];
-  let open = 0, args = [], d = [], arr = null, nclip = 0, clip = false;
-  const paint = (stroke) => {
-    const a = ['<path d="', d.join(""), '"'];
-    if (stroke) {
-      a.push(' fill="none" stroke="' + st.stroke + '" stroke-width="' + st.w + '"');
-      if (st.dash) a.push(' stroke-dasharray="' + st.dash + '"');
-      if (st.op < 1) a.push(' stroke-opacity="' + fmtg(st.op) + '"');
-    } else {
-      a.push(' fill="' + st.fill + '"');
-      if (st.op < 1) a.push(' fill-opacity="' + fmtg(st.op) + '"');
-    }
-    if (st.mult) a.push(' style="mix-blend-mode:multiply"');
-    a.push("/>");
-    out.push(a.join(""));
-  };
-  const toks = stream.split(/\s+/);
-  for (const t of toks) {
-    if (t === "") continue;
-    const c = t.charCodeAt(0);
-    if (arr) {
-      const closed = t.endsWith("]"); const v = closed ? t.slice(0, -1) : t;
-      if (v !== "") arr.push(num(v));
-      if (closed) { args.push(arr); arr = null; }
-    } else if (c === 91) {
-      arr = [];
-      const r = t.slice(1); const closed = r.endsWith("]"); const v = closed ? r.slice(0, -1) : r;
-      if (v !== "") arr.push(num(v));
-      if (closed) { args.push(arr); arr = null; }
-    } else if ((c >= 48 && c <= 57) || c === 45 || c === 46 || c === 47) {
-      args.push(t);
-    } else {
-      const n = args.length;
-      if (t === "m" || t === "l") d.push((t === "m" ? "M" : "L") + num(args[n - 2]) + " " + num(args[n - 1]));
-      else if (t === "c") d.push("C" + num(args[n - 6]) + " " + num(args[n - 5]) + " " + num(args[n - 4]) + " " +
-        num(args[n - 3]) + " " + num(args[n - 2]) + " " + num(args[n - 1]));
-      else if (t === "h") d.push("Z");
-      else if (t === "f") { paint(false); d = []; }
-      else if (t === "S") { paint(true); d = []; }
-      else if (t === "W") clip = true;
-      else if (t === "n") {
-        if (clip) {
-          nclip++;
-          const cid = id + "c" + nclip;
-          out.push('<clipPath id="' + cid + '"><path d="' + d.join("") + '"/></clipPath><g clip-path="url(#' + cid + ')">');
-          open++; clip = false;
-        }
-        d = [];
-      } else if (t === "q") { stack.push({ st: Object.assign({}, st), open }); open = 0; }
-      else if (t === "Q") { for (let k = 0; k < open; k++) out.push("</g>"); const s = stack.pop(); st = s.st; open = s.open; }
-      else if (t === "rg") st.fill = hex(args[n - 3], args[n - 2], args[n - 1]);
-      else if (t === "RG") st.stroke = hex(args[n - 3], args[n - 2], args[n - 1]);
-      else if (t === "w") st.w = num(args[n - 1]);
-      else if (t === "d") { const a = args[n - 2]; st.dash = (Array.isArray(a) && a.length > 0) ? a.join(" ") : undefined; }
-      else if (t === "gs") {
-        const m = /^\/flo([am])(\d+)$/.exec(args[n - 1]);
-        if (!m) throw new Error("florilegium: unknown graphics state " + args[n - 1]);
-        st.op = Number(m[2]) / 100; st.mult = m[1] === "m";
-      } else if (t === "J" || t === "j") { /* always round */ }
-      else throw new Error("florilegium: cannot translate the PDF operator '" + t + "'");
-      args = [];
-    }
-  }
-  for (let k = 0; k < open; k++) out.push("</g>");
-  return out;
-}
-
 // ---------------------------------------------------------------- layout (florilegium.geometry)
 const SP_CM = 2.54 / (72.27 * 65536);
 function geometry(dimen) {
@@ -183,6 +106,8 @@ function page(o) {
 
   const streams = [];
   ink.set_sink((s) => streams.push(s));
+  const id = o.id || ("flo" + floor(Number(o.seed) || 0) + "-");
+  ink.svg_begin(id);
   const [ir, ig, ib] = html(o.ink || "2456C4");
   const [ar, ag, ab] = html(o.accent || "B4662F");
   ink.set_ink(ir, ig, ib); ink.set_accent(ar, ag, ab);
@@ -223,7 +148,6 @@ function page(o) {
 
   const CM = 72 / 2.54;
   const W = g.pw * CM, H = g.ph * CM;
-  const id = o.id || ("flo" + floor(Number(o.seed) || 0) + "-");
   const out = [bleed === undefined
     ? '<svg xmlns="http://www.w3.org/2000/svg" width="' + fixed(g.pw * 10, 2) + 'mm" height="' + fixed(g.ph * 10, 2) +
       'mm" viewBox="0 0 ' + fixed(W, 2) + " " + fixed(H, 2) + '">'
@@ -235,10 +159,18 @@ function page(o) {
     if (!/^[0-9a-fA-F]{6}$/.test(h)) throw new Error("florilegium: not a color (RRGGBB): '" + h + "'");
     out.push('<rect width="' + fixed(W, 2) + '" height="' + fixed(H, 2) + '" fill="#' + h.toLowerCase() + '"/>');
   }
-  out.push('<g transform="matrix(1 0 0 -1 0 ' + fixed(H, 2) + ')" stroke-linecap="round" stroke-linejoin="round">');
-  streams.forEach((s, i) => translate(s, out, id + (i + 1)));
-  out.push("</g></svg>\n");
+  root(out, id, H, streams);
   return { svg: out.join("\n"), g, stats };
 }
 
-module.exports = { page, sp, xcolor, html, translate, geometry };
+// ink's elements under the root group: paths in tenths of a bp (scaled by 0.1, y flipped), paint
+// in classes, whose rules go into a <style> scoped to the group's id, so that several gardens
+// can share one HTML page
+function root(out, id, H, streams) {
+  out.push("<style>" + ink.svg_style("#" + id + "g") + "</style>");
+  out.push('<g id="' + id + 'g" transform="matrix(.1 0 0 -.1 0 ' + fixed(H, 2) + ')" stroke-linecap="round" stroke-linejoin="round">');
+  for (const s of streams) if (s !== "") out.push(s);
+  out.push("</g></svg>\n");
+}
+
+module.exports = { page, sp, xcolor, html, root, geometry };

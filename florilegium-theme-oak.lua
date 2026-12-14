@@ -32,8 +32,11 @@ local function tube(rng, spine, width, rough, torn)
   local wob = ink.fbm1(rng, 3)
   local function at(v)
     local d = v * total
-    local i = 1
-    while i < n - 1 and s[i + 1] < d do i = i + 1 end
+    local i, hi = 1, n - 1                               -- the last i < n with s[i] <= d, by halving
+    while i < hi do
+      local m = (i + hi + 1) // 2
+      if s[m] < d then i = m else hi = m - 1 end
+    end
     local f = (s[i + 1] > s[i]) and (d - s[i]) / (s[i + 1] - s[i]) or 0
     return lerp(pts[i][1], pts[i + 1][1], f), lerp(pts[i][2], pts[i + 1][2], f),
       lerp(nrm[i][1], nrm[i + 1][1], f), lerp(nrm[i][2], nrm[i + 1][2], f)
@@ -100,14 +103,30 @@ local function cells(seeds, reach)
   for i, s in ipairs(seeds) do
     local x, y = s[1], s[2]
     local poly = { { x - reach, y - reach }, { x + reach, y - reach }, { x + reach, y + reach }, { x - reach, y + reach } }
-    for gx = -1, 1 do for gy = -1, 1 do
-      local b = buckets[key(x + gx * reach, y + gy * reach)]
-      if b then
-        for _, j in ipairs(b) do
-          if j ~= i and #poly > 2 then poly = clip_half(poly, x, y, seeds[j][1], seeds[j][2]) end
+    -- the neighbors, the seed's own bucket first (the nearest are there): a neighbor more than
+    -- twice as far as the cell's farthest corner can't cut it, so it is skipped without a clip
+    local R2 = 2 * reach * reach                           -- the farthest corner, squared
+    for pass = 1, 2 do
+      for gx = -1, 1 do for gy = -1, 1 do
+        if (gx == 0 and gy == 0) == (pass == 1) then
+          local b = buckets[key(x + gx * reach, y + gy * reach)]
+          if b then
+            for _, j in ipairs(b) do
+              local sj = seeds[j]
+              local dx, dy = sj[1] - x, sj[2] - y
+              if j ~= i and #poly > 2 and dx * dx + dy * dy < 4 * R2 then
+                poly = clip_half(poly, x, y, sj[1], sj[2])
+                R2 = 0
+                for _, p in ipairs(poly) do
+                  local ex, ey = p[1] - x, p[2] - y
+                  if ex * ex + ey * ey > R2 then R2 = ex * ex + ey * ey end
+                end
+              end
+            end
+          end
         end
-      end
-    end end
+      end end
+    end
     if #poly > 2 then out[#out + 1] = { poly = poly, seed = s } end
   end
   return out
@@ -2534,8 +2553,10 @@ function M.forest(rng, o)
       local g = rng.fork()
       local pts = { { -0.5, ground - 0.15 } }
       for i = 0, 24 do pts[#pts + 1] = { W * i / 24, ground + 0.05 + g.sym(0.08) } end
-      pts[#pts + 1] = { W + 0.5, ground - 0.15 }
-      pts[#pts + 1] = { W + 0.5, -0.5 } pts[#pts + 1] = { -0.5, -0.5 }
+      local right = o.clip and min(W + 0.5, o.clip[2] - x0) or W + 0.5   -- never past the clip (the text)
+      pts[#pts][1] = min(pts[#pts][1], right)
+      pts[#pts + 1] = { right, ground - 0.15 }
+      pts[#pts + 1] = { right, -0.5 } pts[#pts + 1] = { -0.5, -0.5 }
       for _, q in ipairs(pts) do q[1] = q[1] + x0 end
       -- over the feet of the rows behind it, like a mist
       base_ = (count + 1) * 100 - 50

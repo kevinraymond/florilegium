@@ -9,10 +9,9 @@
 const ink = require("./ink.js");
 const F = require("./flora.js");
 const page = require("./page.js");
-const D = require("./detmath.js");
-const { fixed } = require("./fmt.js");
+const fixed = ink.fixed;
 
-const { sin, cos, pow } = D;
+const { sin, cos, pow } = Math;
 const pi = Math.PI, rad = pi / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const tone = ink.tone;
@@ -24,6 +23,7 @@ function sheet(w, h, id, fn, o) {
   o = o || {};
   const streams = [];
   ink.set_sink((s) => streams.push(s));
+  ink.svg_begin(id);
   const [ir, ig, ib] = page.html(o.ink || "2456C4");
   const [ar, ag, ab] = page.html(o.accent || "B4662F");
   ink.set_ink(ir, ig, ib); ink.set_accent(ar, ag, ab);
@@ -37,10 +37,8 @@ function sheet(w, h, id, fn, o) {
   } finally { ink.set_sink(null); ink.set_pale(old); }
   const CM = 72 / 2.54, W = w * CM, H = h * CM;
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + fixed(w * 10, 2) + 'mm" height="' + fixed(h * 10, 2) +
-    'mm" viewBox="0 0 ' + fixed(W, 2) + " " + fixed(H, 2) + '">',
-    '<g transform="matrix(1 0 0 -1 0 ' + fixed(H, 2) + ')" stroke-linecap="round" stroke-linejoin="round">'];
-  streams.forEach((s, i) => page.translate(s, out, id + (i + 1)));
-  out.push("</g></svg>\n");
+    'mm" viewBox="0 0 ' + fixed(W, 2) + " " + fixed(H, 2) + '">'];
+  page.root(out, id, H, streams);
   return out.join("\n");
 }
 
@@ -56,22 +54,40 @@ function band(o) {
     ink: o.ink, accent: o.accent, season: o.season, visitors: o.visitors, id: o.id || ("flo" + o.seed + "b" + W + "-") });
   return unclip(r.svg, W, H, 60);
 }
+// the page's safety clip (its first clipPath: rectangles, as ink writes them, in relative
+// tenths of a bp) is pushed `far` bp out along the sheet's edges
 function unclip(svg, Wmm, Hmm, far) {
   const re = /(<clipPath id="[^"]+"><path d=")([^"]+)("\/><\/clipPath>)/;
   const m = re.exec(svg);
   if (!m) return svg;
-  const Wpt = Wmm / PT_MM, Hpt = Hmm / PT_MM;
-  const rr = /M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)Z/g;
+  const Wt = 10 * Wmm / PT_MM, Ht = 10 * Hmm / PT_MM, F = 10 * far;
+  // the subpaths as absolute points (m starts one, the pairs after it are lines, z closes)
+  const subs = [];
+  let x = 0, y = 0, x0 = 0, y0 = 0, cur = null, t;
+  const tok = /[mlz]|-?\d+/g, nums = [];
+  while ((t = tok.exec(m[2]))) {
+    if (t[0] === "z") { x = x0; y = y0; cur = null; }
+    else if (t[0] === "m") cur = "m";
+    else if (t[0] === "l") cur = "l";
+    else {
+      nums.push(+t[0]);
+      if (nums.length === 2) {
+        x += nums[0]; y += nums[1]; nums.length = 0;
+        if (cur === "m") { x0 = x; y0 = y; subs.push([[x, y]]); cur = "l"; }
+        else subs[subs.length - 1].push([x, y]);
+      }
+    }
+  }
   const rects = [];
-  let r;
-  while ((r = rr.exec(m[2]))) {
-    let x1 = Math.min(+r[1], +r[3]), x2 = Math.max(+r[1], +r[3]);
-    let y1 = Math.min(+r[2], +r[6]), y2 = Math.max(+r[2], +r[6]);
-    if (x1 < 8) x1 -= far;
-    if (y1 < 8) y1 -= far;
-    if (y2 > Hpt - 30) y2 += far;
-    if (x2 > Wpt - 30) x2 += far;
-    rects.push("M" + x1 + " " + y1 + "L" + x2 + " " + y1 + "L" + x2 + " " + y2 + "L" + x1 + " " + y2 + "Z");
+  for (const p of subs) {
+    if (p.length !== 4) return svg;
+    let x1 = Math.min(p[0][0], p[1][0]), x2 = Math.max(p[0][0], p[1][0]);
+    let y1 = Math.min(p[0][1], p[2][1]), y2 = Math.max(p[0][1], p[2][1]);
+    if (x1 < 80) x1 -= F;
+    if (y1 < 80) y1 -= F;
+    if (y2 > Ht - 300) y2 += F;
+    if (x2 > Wt - 300) x2 += F;
+    rects.push("M" + x1 + " " + y1 + "H" + x2 + "V" + y2 + "H" + x1 + "Z");
   }
   return svg.replace(m[0], m[1] + rects.join("") + m[3]);
 }
@@ -119,7 +135,7 @@ function vignette(o) {
         const i = Math.floor(f * 40);
         const p = pts[i], q = pts[i + 1];
         const up = (k % 2 === 1) ? 1 : -1;
-        const a = D.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * up * r.range(35, 55);
+        const a = Math.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * up * r.range(35, 55);
         const ls = lerp(0.55, 0.32, f) * r.range(0.9, 1.1);
         ink.push(); ink.translate(p[0], p[1]); ink.rotate(a - 90); ink.scale(ls);
         F.leaflet(r.fork(), { bend: -side * up * 0.2 });
@@ -138,7 +154,7 @@ function vignette(o) {
       }
       // a bud at the end
       const e = pts[pts.length - 1], d = pts[pts.length - 3];
-      const ae = D.atan2(e[1] - d[1], e[0] - d[0]) / rad;
+      const ae = Math.atan2(e[1] - d[1], e[0] - d[0]) / rad;
       ink.push(); ink.translate(e[0], e[1]); ink.rotate(ae - 90); F.bud(r.fork(), 0.42); ink.pop();
     }
     ink.layer(5);
@@ -187,13 +203,13 @@ function tile(o) {
       const i = Math.min(pts.length - 2, Math.floor(f * (pts.length - 1)));
       const p = pts[i], q = pts[i + 1];
       const side = -1;
-      const a = D.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * rng.range(35, 55);
+      const a = Math.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * rng.range(35, 55);
       const L = S * rng.range(0.1, 0.13) * (k % 2 === 0 ? 0.8 : 1);
       ink.push(); ink.translate(p[0], p[1]); ink.rotate(a - 90); ink.scale(L); F.leaflet(rng.fork(), { bend: -side * 0.2 }); ink.pop();
     }
     // a leaf at the vine's end, in the upper right corner
     const e = pts[pts.length - 1], d = pts[pts.length - 3];
-    ink.push(); ink.translate(e[0], e[1]); ink.rotate(D.atan2(e[1] - d[1], e[0] - d[0]) / rad - 90 + 25);
+    ink.push(); ink.translate(e[0], e[1]); ink.rotate(Math.atan2(e[1] - d[1], e[0] - d[0]) / rad - 90 + 25);
     ink.scale(0.15 * S); F.leaf(rng.fork(), { w: 0.28, depth: 0 }); ink.pop();
     // flowers: in the upper left corner and at the lower left; florets on hairlines
     ink.layer(5);

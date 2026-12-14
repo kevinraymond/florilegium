@@ -1,4 +1,4 @@
-/*! florilegium-garden: the florilegium garden in JS for ePub (a port of the Lua, deterministic math).
+/*! florilegium-garden: the florilegium garden in JS for ePub (a port of the Lua).
  * Original engine: https://github.com/kevinraymond/florilegium. JavaScript port (c) 2026 jfoboss.
  * MIT License
  *
@@ -26,251 +26,23 @@
 var defs = {}, cache = {};
 function req(n) { n = n.replace(/^\.\//, ""); if (cache[n]) return cache[n].exports;
   var m = { exports: {} }; cache[n] = m; defs[n](m, m.exports, req); return m.exports; }
-defs["detmath.js"] = function (module, exports, require) {
-// detmath.js — deterministic sin, cos, atan2, log, exp, pow.
-// Copyright (c) 2026 Kevin Raymond; JavaScript port (c) 2026 jfoboss. MIT License: see LICENSE.
-// fdlibm: Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved. Developed at SunSoft, a Sun Microsystems, Inc. business. Permission to use, copy, modify, and distribute this software is freely granted, provided that this notice is preserved.
-//
-// The built-in Math.sin/cos/pow/log of different engines (V8, JavaScriptCore, glibc
-// under texlua) sometimes differ in the last bit. The garden grows greedily,
-// and one such difference can send a branch somewhere else. Here the functions
-// follow the fdlibm algorithms (Sun Microsystems, 1993) using only +, -, *, /
-// and comparisons, which IEEE 754 requires to compute the same everywhere, so
-// the result is bit for bit the same in any engine. The Lua copy is detmath.lua;
-// the two must agree bit for bit (checked by test/detmath_cross.js).
-//
-// Not used: Math.fround, FMA, bit operations on doubles.
-"use strict";
-
-// ---------------------------------------------------------------- sin / cos
-const S1 = -1.66666666666666324348e-01, S2 = 8.33333333332248946124e-03,
-  S3 = -1.98412698298579493134e-04, S4 = 2.75573137070700676789e-06,
-  S5 = -2.50507602534068634195e-08, S6 = 1.58969099521155010221e-10;
-const C1 = 4.16666666666666019037e-02, C2 = -1.38888888888741095749e-03,
-  C3 = 2.48015872894767294178e-05, C4 = -2.75573143513906633035e-07,
-  C5 = 2.08757232129817482790e-09, C6 = -1.13596475577881948265e-11;
-const INVPIO2 = 6.36619772367581382433e-01;
-const PIO2_1 = 1.57079632673412561417e+00;    // first 33 bits of pi/2
-const PIO2_1T = 6.07710050650619224932e-11;   // pi/2 - PIO2_1
-
-function ksin(x) {
-  const z = x * x, v = z * x;
-  const r = S2 + z * (S3 + z * (S4 + z * (S5 + z * S6)));
-  return x + v * (S1 + z * r);
-}
-function kcos(x) {
-  const z = x * x;
-  const r = z * (C1 + z * (C2 + z * (C3 + z * (C4 + z * (C5 + z * C6)))));
-  return 1 - (0.5 * z - z * r);
-}
-// x = n*pi/2 + y, |y| <= pi/4 (Cody–Waite, pi/2 in two parts; exact for |x| < 2^20)
-function reduce(x) {
-  const n = Math.floor(x * INVPIO2 + 0.5);
-  const y = (x - n * PIO2_1) - n * PIO2_1T;
-  return [n - 4 * Math.floor(n / 4), y];      // quadrant 0..3
-}
-function sin(x) {
-  if (x !== x || x === Infinity || x === -Infinity) return NaN;
-  if (x > -0.7853981633974483 && x < 0.7853981633974483) return ksin(x);
-  const [q, y] = reduce(x);
-  if (q === 0) return ksin(y);
-  if (q === 1) return kcos(y);
-  if (q === 2) return -ksin(y);
-  return -kcos(y);
-}
-function cos(x) {
-  if (x !== x || x === Infinity || x === -Infinity) return NaN;
-  if (x > -0.7853981633974483 && x < 0.7853981633974483) return kcos(x);
-  const [q, y] = reduce(x);
-  if (q === 0) return kcos(y);
-  if (q === 1) return -ksin(y);
-  if (q === 2) return -kcos(y);
-  return ksin(y);
-}
-
-// ---------------------------------------------------------------- atan / atan2
-const ATANHI = [4.63647609000806093515e-01, 7.85398163397448278999e-01,
-  9.82793723247329054082e-01, 1.57079632679489655800e+00];
-const ATANLO = [2.26987774529616870924e-17, 3.06161699786838301793e-17,
-  1.39033110312309984516e-17, 6.12323399573676603587e-17];
-const AT = [3.33333333333329318027e-01, -1.99999999998764832476e-01,
-  1.42857142725034663711e-01, -1.11111104054623557880e-01,
-  9.09088713343650656196e-02, -7.69187620504482999495e-02,
-  6.66107313738753120669e-02, -5.83357013379057348645e-02,
-  4.97687799461593236017e-02, -3.65315727442169155270e-02,
-  1.62858201153657823623e-02];
-
-function atan(x) {
-  if (x !== x) return NaN;
-  const neg = x < 0;
-  let a = neg ? -x : x;
-  if (a >= 7.378697629483821e19) return neg ? -(ATANHI[3] + ATANLO[3]) : ATANHI[3] + ATANLO[3];   // 2^66
-  let id;
-  if (a < 0.4375) {
-    if (a < 1.862645149230957e-9) return x;                                   // 2^-29
-    id = -1;
-  } else if (a < 1.1875) {
-    if (a < 0.6875) { id = 0; a = (2 * a - 1) / (2 + a); }
-    else { id = 1; a = (a - 1) / (a + 1); }
-  } else if (a < 2.4375) { id = 2; a = (a - 1.5) / (1 + 1.5 * a); }
-  else { id = 3; a = -1 / a; }
-  const xx = id < 0 ? x : a;
-  const z = xx * xx, w = z * z;
-  const s1 = z * (AT[0] + w * (AT[2] + w * (AT[4] + w * (AT[6] + w * (AT[8] + w * AT[10])))));
-  const s2 = w * (AT[1] + w * (AT[3] + w * (AT[5] + w * (AT[7] + w * AT[9]))));
-  if (id < 0) return xx - xx * (s1 + s2);
-  const r = ATANHI[id] - ((xx * (s1 + s2) - ATANLO[id]) - xx);
-  return neg ? -r : r;
-}
-const PI = 3.1415926535897931160e+00, PI_LO = 1.2246467991473531772e-16;
-const PI_O_2 = 1.5707963267948965580e+00;
-// atan2(y, x) = math.atan(y, x) in Lua 5.3
-function atan2(y, x) {
-  if (x !== x || y !== y) return NaN;
-  if (x === 1) return atan(y);
-  const yneg = y < 0 || (y === 0 && 1 / y < 0);
-  const xneg = x < 0 || (x === 0 && 1 / x < 0);
-  if (y === 0) return xneg ? (yneg ? -PI : PI) : y;
-  if (x === 0) return yneg ? -PI_O_2 : PI_O_2;
-  const z = atan(Math.abs(y / x));
-  if (!xneg) return yneg ? -z : z;
-  return yneg ? (z - PI_LO) - PI : PI - (z - PI_LO);
-}
-
-// ---------------------------------------------------------------- log / exp
-const LN2_HI = 6.93147180369123816490e-01, LN2_LO = 1.90821492927058770002e-10;
-const LG1 = 6.666666666666735130e-01, LG2 = 3.999999999940941908e-01,
-  LG3 = 2.857142874366239149e-01, LG4 = 2.222219843214978396e-01,
-  LG5 = 1.818357216161805012e-01, LG6 = 1.531383769920937332e-01,
-  LG7 = 1.479819860511658591e-01;
-const SQRT2 = 1.4142135623730951;
-const TWO32 = 4294967296;
-
-function log(x) {
-  if (x !== x || x < 0) return NaN;
-  if (x === 0) return -Infinity;
-  if (x === Infinity) return Infinity;
-  let k = 0;                                   // x = m * 2^k, m in [1, 2): dividing by powers of two is exact
-  while (x >= TWO32) { x /= TWO32; k += 32; }
-  while (x >= 2) { x /= 2; k += 1; }
-  while (x < 2.3283064365386963e-10) { x *= TWO32; k -= 32; }   // 2^-32
-  while (x < 1) { x *= 2; k -= 1; }
-  if (x > SQRT2) { x /= 2; k += 1; }
-  const f = x - 1;
-  const s = f / (2 + f), z = s * s, w = z * z;
-  const t1 = w * (LG2 + w * (LG4 + w * LG6));
-  const t2 = z * (LG1 + w * (LG3 + w * (LG5 + w * LG7)));
-  const R = t2 + t1, hfsq = 0.5 * f * f;
-  return k * LN2_HI - ((hfsq - (s * (hfsq + R) + k * LN2_LO)) - f);
-}
-
-const INVLN2 = 1.44269504088896338700e+00;
-const P1 = 1.66666666666666019037e-01, P2 = -2.77777777770155933842e-03,
-  P3 = 6.61375632143793436117e-05, P4 = -1.65339022054652515390e-06,
-  P5 = 4.13813679705723846039e-08;
-function pow2(k) {                             // 2^k for integer k: exact multiplications only
-  let r = 1;
-  if (k >= 0) { while (k >= 32) { r *= TWO32; k -= 32; } while (k > 0) { r *= 2; k -= 1; } }
-  else { while (k <= -32) { r /= TWO32; k += 32; } while (k < 0) { r /= 2; k += 1; } }
-  return r;
-}
-function exp(x) {
-  if (x !== x) return NaN;
-  if (x > 709.782712893384) return Infinity;
-  if (x < -745.1332191019411) return 0;
-  const k = Math.floor(x * INVLN2 + 0.5);
-  const hi = x - k * LN2_HI, lo = k * LN2_LO, r = hi - lo;
-  const t = r * r;
-  const c = r - t * (P1 + t * (P2 + t * (P3 + t * (P4 + t * P5))));
-  const y = 1 - ((lo - (r * c) / (2 - c)) - hi);
-  if (k < -1000) return y * pow2(k + 1000) * pow2(-1000);   // no intermediate underflow to zero
-  return y * pow2(k);
-}
-
-// x ^ y as in Lua (C pow), but the same everywhere
-function pow(x, y) {
-  if (y === 0) return 1;
-  if (x !== x || y !== y) return NaN;
-  if (Math.floor(y) === y && y >= -64 && y <= 64) {   // integer power: by repeated multiplication
-    let n = y < 0 ? -y : y, r = 1;
-    for (let i = 0; i < n; i++) r *= x;
-    return y < 0 ? 1 / r : r;
-  }
-  if (x === 0) return y > 0 ? 0 : Infinity;
-  if (x < 0) return NaN;
-  if (x === 1) return 1;
-  return exp(y * log(x));
-}
-
-module.exports = { sin, cos, atan, atan2, log, exp, pow };
-
-};
-defs["fmt.js"] = function (module, exports, require) {
-// fmt.js — numbers as Lua (C printf) prints them, bit for bit.
-// Copyright (c) 2026 Kevin Raymond; JavaScript port (c) 2026 jfoboss. MIT License: see LICENSE.
-"use strict";
-
-// "%.Nf": printf prints the exact decimal value of the binary number,
-// rounded to nearest, ties to even. Number.toFixed rounds the same way
-// except on an exact tie, where it takes the larger. A tie is only
-// possible if x is a multiple of 2^-(N+1) and x * 2^(N+1) is odd;
-// this is checked exactly (multiplying by a power of two loses no bits).
-const P2 = [2, 4, 8, 16, 32, 64, 128];
-function fixed(x, n) {
-  if (x !== x) return "-nan";                 // as glibc does for 0/0 in Lua
-  if (x === Infinity) return "inf";
-  if (x === -Infinity) return "-inf";
-  if (x === 0) return (1 / x < 0 ? "-" : "") + (0).toFixed(n);
-  const t = x * P2[n];                        // x * 2^(n+1)
-  if (Number.isInteger(t) && Math.abs(t) % 2 === 1) {
-    // exact tie: |x| * 10^n = k + 1/2, take the even one of k and k+1
-    const a = Math.abs(x);
-    const lo = a.toFixed(n);                  // toFixed gave k+1 (the larger)
-    // k+1 as digits without the point
-    const digits = lo.replace(".", "");
-    const last = +digits[digits.length - 1];
-    let s = lo;
-    if (last % 2 === 1) {                     // k+1 is odd -> the even one is k
-      s = decDown(lo);
-    }
-    return (x < 0 ? "-" : "") + s;
-  }
-  return x.toFixed(n);
-}
-// decrease a decimal string by one unit in the last place ("0.3" -> "0.2", "1.0" -> "0.9")
-function decDown(s) {
-  const ch = s.split("");
-  for (let i = ch.length - 1; i >= 0; i--) {
-    if (ch[i] === ".") continue;
-    if (ch[i] === "0") { ch[i] = "9"; continue; }
-    ch[i] = String(+ch[i] - 1);
-    break;
-  }
-  let r = ch.join("");
-  if (/^0\d/.test(r)) r = r.replace(/^0+(?=\d)/, "");
-  return r;
-}
-
-module.exports = { fixed };
-
-};
 defs["ink.js"] = function (module, exports, require) {
 // ink.js — a port of florilegium-ink.lua (florilegium, Kevin Raymond, MIT): the drawing core.
 // Copyright (c) 2026 Kevin Raymond; JavaScript port (c) 2026 jfoboss. MIT License: see LICENSE.
-// Geometry is computed here; the output is PDF operators as strings, as in Lua,
-// bit for bit (cross-checked by test/ink_cross.js and the whole-page cross-check).
+// Geometry is computed here; the output is SVG elements as strings, as Lua's SVG backend
+// writes them (test/ink_cross.js compares them; the built-in math may differ from Lua's in the last bit).
 // Points are [x, y] arrays; point lists are plain 0-indexed arrays.
 "use strict";
-const D = require("./detmath.js");
-const { fixed } = require("./fmt.js");
-
-const { sin, cos, pow } = D;
+const { sin, cos, pow } = Math;
 const sqrt = Math.sqrt, floor = Math.floor, abs = Math.abs;
 const pi = Math.PI;
 const rad = pi / 180;
 const CM = 72 / 2.54;
 const M = {};
 M.CM = CM;
+// "%.Nf" as Lua prints it, "-0.0" for minus zero included (exact ties may round the other way)
+const fixed = (x, n) => (x === 0 && 1 / x < 0 ? "-" : "") + x.toFixed(n);
+M.fixed = fixed;
 
 // ---------------------------------------------------------------- random
 // mulberry32: the step runs in JS 32-bit arithmetic (Math.imul, >>> 0),
@@ -290,7 +62,7 @@ function rng(seed) {
   r.int = (a, b) => a + floor((b - a + 1) * r.u());
   r.chance = (p) => r.u() < p;
   r.pick = (t) => t[floor(t.length * r.u())];          // Lua: t[1 + floor(#t * u)]
-  r.normal = () => { const u1 = Math.max(r.u(), 1e-12); return sqrt(-2 * D.log(u1)) * cos(2 * pi * r.u()); };
+  r.normal = () => { const u1 = Math.max(r.u(), 1e-12); return sqrt(-2 * Math.log(u1)) * cos(2 * pi * r.u()); };
   r.fork = () => rng(floor(r.u() * 4294967295));
   r.save = () => s;
   r.load = (v) => { s = v; };
@@ -332,7 +104,7 @@ function rgb_to_oklch(r, g, b) {
   const L = 0.2104542553 * l + 0.7936177850 * m - 0.0040720468 * s;
   const A = 1.9779984951 * l - 2.4285922050 * m + 0.4505937099 * s;
   const B = 0.0259040371 * l + 0.7827717662 * m - 0.8086757660 * s;
-  return [L, sqrt(A * A + B * B), D.atan2(B, A) / rad];
+  return [L, sqrt(A * A + B * B), Math.atan2(B, A) / rad];
 }
 function oklch_to_rgb(L, C, h) {
   const A = C * cos(h * rad), B = C * sin(h * rad);
@@ -457,62 +229,153 @@ M.layer = (n) => { const old = cur; cur = n; return old; };
 M.tag = (t) => { const old = tag; tag = t; return old; };
 M.record = (on) => { recording = on; tag = null; };
 
-function gs(op, mult) {
-  op = floor(op * 100 + 0.5);
-  if (op >= 100 && !mult) return null;
-  return `flo${mult ? "m" : "a"}${op}`;
-}
-
-function P(x, y) {
-  return fixed(T[0] * x + T[2] * y + T[4], 1) + " " + fixed(T[1] * x + T[3] * y + T[5], 1);
-}
+// ---------------------------------------------------------------- SVG output
+// As florilegium-ink.lua's SVG backend writes it (florilegium-svg.lua): coordinates in page bp,
+// y up, but in tenths of a bp, as integers (the SVG's root group scales by 0.1 and flips), and a
+// path in relative commands (m l c s z, a repeated command left implicit): each point is rounded
+// on its own and the next is written as the difference of the rounded integers, so no error adds
+// up. Each fill or stroke is a <path> whose paint is a class (svg_style() writes the classes), a
+// clip a <clipPath> and a group that unclip() closes (or else the end of the literal); clip ids
+// count literals and clips from svg_begin(prefix).
 let path = [];
-M.moveto = (x, y) => { path.push(P(x, y) + " m"); };
-M.lineto = (x, y) => { path.push(P(x, y) + " l"); };
-M.curveto = (x1, y1, x2, y2, x3, y3) => { path.push(P(x1, y1) + " " + P(x2, y2) + " " + P(x3, y3) + " c"); };
-M.close = () => { path.push("h"); };
-M.poly = function (pts, closed) {
-  path.push(P(pts[0][0], pts[0][1]) + " m");
-  for (let i = 1; i < pts.length; i++) path.push(P(pts[i][0], pts[i][1]) + " l");
-  if (closed) path.push("h");
+let px = 0, py = 0, sx = 0, sy = 0, cmd = null;   // the current point and subpath start (tenths), last command
+function reset() { path = []; px = 0; py = 0; sx = 0; sy = 0; cmd = null; }
+// two numbers; a minus sign separates them by itself, and none is needed right after a letter
+function d2(dx, dy, first) {
+  if (first || dx < 0) return dy < 0 ? dx + "" + dy : dx + " " + dy;
+  return dy < 0 ? " " + dx + dy : " " + dx + " " + dy;
+}
+const hexCache = new WeakMap();
+function hex3(c) {
+  let s = hexCache.get(c);
+  if (s) return s;
+  const h = (v) => Math.max(0, Math.min(255, floor(Number(fixed(v, 3)) * 255 + 0.5)));
+  const r = h(c[0]), g = h(c[1]), b = h(c[2]);
+  if (r % 17 === 0 && g % 17 === 0 && b % 17 === 0) s = "#" + (r / 17).toString(16) + (g / 17).toString(16) + (b / 17).toString(16);
+  else s = "#" + [r, g, b].map((v) => (v < 16 ? "0" : "") + v.toString(16)).join("");
+  hexCache.set(c, s);
+  return s;
+}
+// the opacity in percent as the PDF graphics state rounds it: undefined for opaque
+const opac = (op) => { op = floor((op === undefined || op === null ? 1 : op) * 100 + 0.5); return op >= 100 ? undefined : op; };
+// "%.2f" without trailing zeros or a leading zero: 0.5 -> ".5", 3 -> "3"
+const short = (v) => v.toFixed(2).replace(/0+$/, "").replace(/\.$/, "").replace(/^0\./, ".");
+// paint as classes: one per distinct fill or stroke (color, opacity, width, dash, multiply), named
+// a..z, aa.. in order of first use
+let classes = new Map(), classNames = [], classRules = [];
+function classOf(key, rule) {
+  let n = classRules.length, name = "";
+  do { name = String.fromCharCode(97 + n % 26) + name; n = floor(n / 26) - 1; } while (n >= 0);
+  classes.set(key, name);
+  classNames.push(name); classRules.push(rule);
+  return name;
+}
+// clips: ids are `prefix`, the number of the literal and "c" and the number of the clip in it
+let svgId = "", svgLit = 0, svgNclip = 0, svgOpen = 0;
+// start a document: forget the classes, count literals and clips from 1 again
+M.svg_begin = (prefix) => {
+  classes = new Map(); classNames = []; classRules = [];
+  svgId = prefix || ""; svgLit = 0; svgNclip = 0; svgOpen = 0;
 };
+// the classes used since svg_begin as CSS, each selector under `scope` (the root group's id)
+M.svg_style = (scope) => classNames.map((n, i) => scope + " ." + n + "{" + classRules[i] + "}").join("");
+
+// a point -> integer tenths of a bp on the page
+const RX = (x, y) => floor((T[0] * x + T[2] * y + T[4]) * 10 + 0.5);
+const RY = (x, y) => floor((T[1] * x + T[3] * y + T[5]) * 10 + 0.5);
+M.moveto = (x, y) => {
+  const X = RX(x, y), Y = RY(x, y);
+  path.push("m" + d2(X - px, Y - py, true));
+  px = X; py = Y; sx = X; sy = Y; cmd = "l";                  // numbers after a moveto are lineto
+};
+M.lineto = (x, y) => {
+  const X = RX(x, y), Y = RY(x, y);
+  if (cmd === "l") path.push(d2(X - px, Y - py));
+  else { path.push("l" + d2(X - px, Y - py, true)); cmd = "l"; }
+  px = X; py = Y;
+};
+M.curveto = (x1, y1, x2, y2, x3, y3) => {
+  const X1 = RX(x1, y1), Y1 = RY(x1, y1), X2 = RX(x2, y2), Y2 = RY(x2, y2), X3 = RX(x3, y3), Y3 = RY(x3, y3);
+  let s;
+  if (cmd === "c") s = d2(X1 - px, Y1 - py); else { s = "c" + d2(X1 - px, Y1 - py, true); cmd = "c"; }
+  path.push(s + d2(X2 - px, Y2 - py) + d2(X3 - px, Y3 - py));
+  px = X3; py = Y3;
+};
+M.close = () => { path.push("z"); px = sx; py = sy; cmd = null; };
+M.poly = function (pts, closed) {
+  M.moveto(pts[0][0], pts[0][1]);
+  for (let i = 1; i < pts.length; i++) M.lineto(pts[i][0], pts[i][1]);
+  if (closed) M.close();
+};
+// where the first control point is the reflection of the last one through the joint, "s" leaves
+// it out, if the reflected rounded points land within 0.1 bp of it
 M.smooth = function (pts, closed, tension) {
   const n = pts.length;
   if (n < 3) return M.poly(pts, closed);
   const k = (tension === undefined || tension === null ? 1 : tension) / 6;
   const at = (i) => closed ? pts[(((i - 1) % n) + n) % n] : pts[Math.max(1, Math.min(n, i)) - 1];   // i is a Lua index
-  path.push(P(pts[0][0], pts[0][1]) + " m");
+  M.moveto(pts[0][0], pts[0][1]);
   const last = closed ? n : n - 1;
+  const a = T[0] * 10, b = T[1] * 10, c = T[2] * 10, d = T[3] * 10, e = T[4] * 10 + 0.5, f = T[5] * 10 + 0.5;
+  let qx = null, qy = null;                                   // the last second control point (tenths)
   for (let i = 1; i <= last; i++) {
     const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
-    path.push(P(p1[0] + (p2[0] - p0[0]) * k, p1[1] + (p2[1] - p0[1]) * k) + " " +
-      P(p2[0] - (p3[0] - p1[0]) * k, p2[1] - (p3[1] - p1[1]) * k) + " " + P(p2[0], p2[1]) + " c");
+    const x1 = p1[0] + (p2[0] - p0[0]) * k, y1 = p1[1] + (p2[1] - p0[1]) * k;
+    const x2 = p2[0] - (p3[0] - p1[0]) * k, y2 = p2[1] - (p3[1] - p1[1]) * k;
+    const X2 = floor(a * x2 + c * y2 + e), Y2 = floor(b * x2 + d * y2 + f);
+    const X3 = floor(a * p2[0] + c * p2[1] + e), Y3 = floor(b * p2[0] + d * p2[1] + f);
+    let s;
+    if (qx !== null && abs(2 * px - qx - (a * x1 + c * y1 + e - 0.5)) <= 1 && abs(2 * py - qy - (b * x1 + d * y1 + f - 0.5)) <= 1) {
+      if (cmd === "s") s = d2(X2 - px, Y2 - py); else { s = "s" + d2(X2 - px, Y2 - py, true); cmd = "s"; }
+    } else {
+      const X1 = floor(a * x1 + c * y1 + e), Y1 = floor(b * x1 + d * y1 + f);
+      if (cmd === "c") s = d2(X1 - px, Y1 - py); else { s = "c" + d2(X1 - px, Y1 - py, true); cmd = "c"; }
+      s += d2(X2 - px, Y2 - py);
+    }
+    path.push(s + d2(X3 - px, Y3 - py));
+    px = X3; py = Y3; qx = X2; qy = Y2;
   }
-  if (closed) path.push("h");
+  if (closed) M.close();
 };
 M.circle = function (x, y, r) {
   const k = 0.5523 * r;
-  path.push(P(x + r, y) + " m " + P(x + r, y + k) + " " + P(x + k, y + r) + " " + P(x, y + r) + " c " +
-    P(x - k, y + r) + " " + P(x - r, y + k) + " " + P(x - r, y) + " c " +
-    P(x - r, y - k) + " " + P(x - k, y - r) + " " + P(x, y - r) + " c " +
-    P(x + k, y - r) + " " + P(x + r, y - k) + " " + P(x + r, y) + " c h");
+  M.moveto(x + r, y);
+  M.curveto(x + r, y + k, x + k, y + r, x, y + r);
+  M.curveto(x - k, y + r, x - r, y + k, x - r, y);
+  M.curveto(x - r, y - k, x - k, y - r, x, y - r);
+  M.curveto(x + k, y - r, x + r, y - k, x + r, y);
+  M.close();
 };
-function take() { const s = path.join(" "); path = []; return s; }
-const rgbop = (c, stroke) => `${fixed(c[0], 3)} ${fixed(c[1], 3)} ${fixed(c[2], 3)} ${stroke ? "RG" : "rg"}`;
+function take() { const s = path.join(""); reset(); return s; }
 
 M.fill = function (c, op, mult) {
-  const g = gs(op === undefined || op === null ? 1 : op, mult);
-  if (g) put("q /" + g + " gs " + rgbop(c) + " " + take() + " f Q");
-  else put(rgbop(c) + " " + take() + " f");
+  const o = opac(op), col = hex3(c);
+  const key = col + "/" + (o === undefined ? "" : o) + (mult ? "m" : "");
+  const cl = classes.get(key) || classOf(key, "fill:" + col + (o !== undefined ? ";fill-opacity:" + short(o / 100) : "") +
+    (mult ? ";mix-blend-mode:multiply" : ""));
+  put('<path class="' + cl + '" d="' + take() + '"/>');
 };
 M.stroke = function (c, w, op, mult, dash) {
-  const g = gs(op === undefined || op === null ? 1 : op, mult);
-  const s = rgbop(c, true) + " " + fixed(w, 2) + " w " + (dash ? dash + " d " : "") + take() + " S";
-  if (g) put("q /" + g + " gs " + s + " Q"); else put("q " + s + " Q");
+  const o = opac(op);
+  let da;
+  if (dash) {                                  // "[2 2] 0" -> "20 20" (tenths)
+    const a = /\[(.*?)\]/.exec(dash)[1].split(/\s+/).filter((v) => v !== "").map((v) => short(Number(v) * 10));
+    if (a.length > 0) da = a.join(" ");
+  }
+  const col = hex3(c), ws = short(floor(w * 100 + 0.5) / 10);
+  const key = col + "/" + ws + "/" + (da || "") + "/" + (o === undefined ? "" : o) + (mult ? "m" : "");
+  const cl = classes.get(key) || classOf(key, "fill:none;stroke:" + col + ";stroke-width:" + ws +
+    (da ? ";stroke-dasharray:" + da : "") + (o !== undefined ? ";stroke-opacity:" + short(o / 100) : "") +
+    (mult ? ";mix-blend-mode:multiply" : ""));
+  put('<path class="' + cl + '" d="' + take() + '"/>');
 };
-M.clip = () => { put("q " + take() + " W n"); };
-M.unclip = () => { put("Q"); };
-M.discard = () => { path = []; };
+M.clip = () => {
+  svgNclip++; svgOpen++;
+  const id = svgId + (svgLit + 1) + "c" + svgNclip;
+  put('<clipPath id="' + id + '"><path d="' + take() + '"/></clipPath><g clip-path="url(#' + id + ')">');
+};
+M.unclip = () => { svgOpen--; put("</g>"); };
+M.discard = () => { reset(); };
 M.flood = function (c, x0, y0, x1, y1) {
   M.poly([[x0, y0], [x1, y0], [x1, y1], [x0, y1]], true);
   M.fill(c);
@@ -523,7 +386,8 @@ let sink = null;
 M.set_sink = (fn) => { sink = fn; };
 function literal(parts) {
   if (parts.length === 0) return 0;
-  const s = "q 1 J 1 j\n" + parts.join("\n") + "\nQ";
+  const s = parts.join("\n") + "\n</g>".repeat(svgOpen);      // a literal closes the clip groups left open in it
+  svgLit++; svgNclip = 0; svgOpen = 0;
   if (sink) sink(s);
   return s.length;
 }
@@ -602,10 +466,11 @@ M.taper = function (x0, y0, x1, y1, x2, y2, x3, y3, w0, w1) {
   const [n2x, n2y] = nrm(x3 - x1, y3 - y1);
   const [n3x, n3y] = nrm(x3 - x2, y3 - y2);
   const h0 = w0 / 2, h1 = (2 * w0 + w1) / 6, h2 = (w0 + 2 * w1) / 6, h3 = w1 / 2;
-  path.push(P(x0 + n0x * h0, y0 + n0y * h0) + " m " +
-    P(x1 + n1x * h1, y1 + n1y * h1) + " " + P(x2 + n2x * h2, y2 + n2y * h2) + " " + P(x3 + n3x * h3, y3 + n3y * h3) + " c " +
-    P(x3 - n3x * h3, y3 - n3y * h3) + " l " +
-    P(x2 - n2x * h2, y2 - n2y * h2) + " " + P(x1 - n1x * h1, y1 - n1y * h1) + " " + P(x0 - n0x * h0, y0 - n0y * h0) + " c h");
+  M.moveto(x0 + n0x * h0, y0 + n0y * h0);
+  M.curveto(x1 + n1x * h1, y1 + n1y * h1, x2 + n2x * h2, y2 + n2y * h2, x3 + n3x * h3, y3 + n3y * h3);
+  M.lineto(x3 - n3x * h3, y3 - n3y * h3);
+  M.curveto(x2 - n2x * h2, y2 - n2y * h2, x1 - n1x * h1, y1 - n1y * h1, x0 - n0x * h0, y0 - n0y * h0);
+  M.close();
 };
 
 M.catmull = function (pts, per) {
@@ -681,12 +546,11 @@ defs["flora.js"] = function (module, exports, require) {
 // Copyright (c) 2026 Kevin Raymond; JavaScript port (c) 2026 jfoboss. MIT License: see LICENSE.
 // Each primitive draws in its own local frame (cm) under the current ink
 // transform and takes an rng. Translated line by line: the same order of
-// generator calls, the same expressions in the same order (or the bits diverge).
+// generator calls, the same expressions in the same order.
 "use strict";
 const ink = require("./ink.js");
-const D = require("./detmath.js");
 
-const { sin, cos, pow } = D;
+const { sin, cos, pow } = Math;
 const sqrt = Math.sqrt, abs = Math.abs, floor = Math.floor, max = Math.max, min = Math.min;
 const pi = Math.PI;
 const tone = ink.tone, white = ink.white;
@@ -1206,7 +1070,7 @@ M.cyme = function (rng, L, o) {
   if ((o.fork !== false) && rng.chance(o.fork ? 1 : 0.6)) {
     const i = floor(pts.length * rng.range(0.25, 0.4));            // Lua index
     const a = pts[i], b = pts[i - 1];                               // Lua: pts[i + 1], pts[i]
-    const h = D.atan2(a[1] - b[1], a[0] - b[0]) / rad;
+    const h = Math.atan2(a[1] - b[1], a[0] - b[0]) / rad;
     const h2 = h - side * rng.range(30, 50);
     curl(rng, b[0], b[1], h2, L * rng.range(0.45, 0.65), -side, t0 + 0.04, 0.018);
   }
@@ -1637,10 +1501,9 @@ defs["grow.js"] = function (module, exports, require) {
 "use strict";
 const ink = require("./ink.js");
 const flora = require("./flora.js");
-const D_ = require("./detmath.js");
 
 const F = flora;
-const { sin, cos, pow } = D_;
+const { sin, cos, pow } = Math;
 const sqrt = Math.sqrt, floor = Math.floor, max = Math.max, min = Math.min, abs = Math.abs;
 const pi = Math.PI;
 const rad = pi / 180;
@@ -1650,7 +1513,7 @@ const dist = (ax, ay, bx, by) => { const dx = ax - bx, dy = ay - by; return sqrt
 const lerp = (a, b, t) => a + (b - a) * t;
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const norm = (x, y) => { const L = sqrt(x * x + y * y); if (L < 1e-9) return [0, 1]; return [x / L, y / L]; };
-const deg = (x, y) => D_.atan2(y, x) / rad;
+const deg = (x, y) => Math.atan2(y, x) / rad;
 
 const L_GHOST = 1, L_STEM = 2, L_LEAF = 3, L_AIRY = 4, L_BLOOM = 5, L_ACCENT = 6;
 const GRID = 0.2, REACH = 3.0, SMALLEST = 0.36, FILLMIN = 0.17;
@@ -1766,22 +1629,53 @@ function field(rects) {
   }
   let maxfree = 0;
   for (let i = 0; i < free.length; i++) if (free[i] > maxfree) maxfree = free[i];
+  // the lattice by column, for the loops below: rows[ix - ix0][iy - iy0] = i, or -1
+  let ix0 = Infinity, ix1 = -Infinity, iy0 = Infinity, iy1 = -Infinity;
+  for (let i = 0; i < gx.length; i++) {
+    const ix = floor(gx[i] / GRID), iy = floor(gy[i] / GRID);
+    if (ix < ix0) ix0 = ix; if (ix > ix1) ix1 = ix; if (iy < iy0) iy0 = iy; if (iy > iy1) iy1 = iy;
+  }
+  const nx = gx.length ? ix1 - ix0 + 1 : 0, ny = gx.length ? iy1 - iy0 + 1 : 0;
+  const rows = [];
+  for (let c = 0; c < nx; c++) rows.push(new Int32Array(ny).fill(-1));
+  for (let i = 0; i < gx.length; i++) rows[floor(gx[i] / GRID) - ix0][floor(gy[i] / GRID) - iy0] = i;
   const f = { x: gx, y: gy, free };
   f.each_near = function (x, y, R, fn) {
-    const ix1 = floor((x + R) / GRID), iy0 = floor((y - R) / GRID), iy1 = floor((y + R) / GRID);
-    for (let ix = floor((x - R) / GRID); ix <= ix1; ix++) {
-      for (let iy = iy0; iy <= iy1; iy++) {
-        const i = lat.get(key(ix, iy));
-        if (i !== undefined) fn(i);
-      }
+    const a0 = max(0, floor((x - R) / GRID) - ix0), a1 = min(nx - 1, floor((x + R) / GRID) - ix0);
+    const b0 = max(0, floor((y - R) / GRID) - iy0), b1 = min(ny - 1, floor((y + R) / GRID) - iy0);
+    for (let a = a0; a <= a1; a++) {
+      const col = rows[a];
+      for (let b = b0; b <= b1; b++) { const i = col[b]; if (i >= 0) fn(i); }
     }
   };
+  // a proxy disc: cells count it at k of its radius (k < 1 lets things overlap). Free only
+  // shrinks, so the largest free radius left bounds how far a disc can matter; it is
+  // measured again every 64 discs. A cell changes only if it is nearer than its free radius
+  // plus k r, which is tested squared before the root is taken (as florilegium-grow.lua does).
+  let ndisc = 0;
   f.disc = function (x, y, r, k) {
     if (k === undefined || k === null) k = 0.85;
-    f.each_near(x, y, r * k + maxfree, (i) => {
-      const d = dist(gx[i], gy[i], x, y) - k * r;
-      if (d < free[i]) free[i] = d;
-    });
+    ndisc++;
+    if (ndisc % 64 === 0) {
+      maxfree = 0;
+      for (let i = 0; i < free.length; i++) if (free[i] > maxfree) maxfree = free[i];
+    }
+    const kr = k * r, R = kr + maxfree + 1e-6;
+    const a0 = max(0, floor((x - R) / GRID) - ix0), a1 = min(nx - 1, floor((x + R) / GRID) - ix0);
+    const b0 = max(0, floor((y - R) / GRID) - iy0), b1 = min(ny - 1, floor((y + R) / GRID) - iy0);
+    for (let a = a0; a <= a1; a++) {
+      const col = rows[a];
+      for (let b = b0; b <= b1; b++) {
+        const i = col[b];
+        if (i < 0) continue;
+        const fi = free[i], dx = gx[i] - x, dy = gy[i] - y;
+        const lim = fi + kr;                       // (<= 0: nothing can get under fi)
+        if (lim > 0 && dx * dx + dy * dy < lim * lim * (1 + 1e-9)) {
+          const d = sqrt(dx * dx + dy * dy) - kr;
+          if (d < fi) free[i] = d;
+        }
+      }
+    }
   };
   f.free_at = function (x, y) {
     const i = lat.get(key(floor(x / GRID), floor(y / GRID)));
@@ -1831,9 +1725,13 @@ function page(g) {
       const [tx, ty] = norm(b[0] - a[0], b[1] - a[1]);
       const p = pts[i - 1];
       spts.push([p[0], p[1], tx, ty, lerp(w0, w1, (i - 1) / max(1, n - 1))]);
-      each_near(p[0], p[1], REACH, (j) => {
-        const d = dist(gx[j], gy[j], p[0], p[1]);
-        if (d < sdist[j]) sdist[j] = d;
+      const px = p[0], py = p[1];
+      each_near(px, py, REACH, (j) => {
+        const dx = gx[j] - px, dy = gy[j] - py, sj = sdist[j];
+        if (sj === HUGE || dx * dx + dy * dy < sj * sj * (1 + 1e-9)) {
+          const d = sqrt(dx * dx + dy * dy);
+          if (d < sj) sdist[j] = d;
+        }
       });
     }
   };
@@ -2312,7 +2210,7 @@ defs["page.js"] = function (module, exports, require) {
 "use strict";
 const ink = require("./ink.js");
 const grow = require("./grow.js");
-const { fixed } = require("./fmt.js");
+const fixed = ink.fixed;
 
 const floor = Math.floor;
 const idiv = (a, b) => floor(a / b);          // Lua integer // for non-negatives
@@ -2368,83 +2266,6 @@ function html(h) {
   return [xcolor(parseInt(h.slice(0, 2), 16)), xcolor(parseInt(h.slice(2, 4), 16)), xcolor(parseInt(h.slice(4, 6), 16))];
 }
 
-// ---------------------------------------------------------------- PDF -> SVG
-function hex(r, g, b) {
-  const c = (v) => Math.max(0, Math.min(255, floor(Number(v) * 255 + 0.5)));
-  return "#" + [c(r), c(g), c(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-}
-const num = (t) => t.replace(/\.0$/, "");
-const fmtg = (x) => String(Number(x.toPrecision(6)));   // %g for fractions 0..1
-
-function translate(stream, out, id) {
-  let st = { fill: "#000000", stroke: "#000000", w: "1", op: 1, mult: false };
-  const stack = [];
-  let open = 0, args = [], d = [], arr = null, nclip = 0, clip = false;
-  const paint = (stroke) => {
-    const a = ['<path d="', d.join(""), '"'];
-    if (stroke) {
-      a.push(' fill="none" stroke="' + st.stroke + '" stroke-width="' + st.w + '"');
-      if (st.dash) a.push(' stroke-dasharray="' + st.dash + '"');
-      if (st.op < 1) a.push(' stroke-opacity="' + fmtg(st.op) + '"');
-    } else {
-      a.push(' fill="' + st.fill + '"');
-      if (st.op < 1) a.push(' fill-opacity="' + fmtg(st.op) + '"');
-    }
-    if (st.mult) a.push(' style="mix-blend-mode:multiply"');
-    a.push("/>");
-    out.push(a.join(""));
-  };
-  const toks = stream.split(/\s+/);
-  for (const t of toks) {
-    if (t === "") continue;
-    const c = t.charCodeAt(0);
-    if (arr) {
-      const closed = t.endsWith("]"); const v = closed ? t.slice(0, -1) : t;
-      if (v !== "") arr.push(num(v));
-      if (closed) { args.push(arr); arr = null; }
-    } else if (c === 91) {
-      arr = [];
-      const r = t.slice(1); const closed = r.endsWith("]"); const v = closed ? r.slice(0, -1) : r;
-      if (v !== "") arr.push(num(v));
-      if (closed) { args.push(arr); arr = null; }
-    } else if ((c >= 48 && c <= 57) || c === 45 || c === 46 || c === 47) {
-      args.push(t);
-    } else {
-      const n = args.length;
-      if (t === "m" || t === "l") d.push((t === "m" ? "M" : "L") + num(args[n - 2]) + " " + num(args[n - 1]));
-      else if (t === "c") d.push("C" + num(args[n - 6]) + " " + num(args[n - 5]) + " " + num(args[n - 4]) + " " +
-        num(args[n - 3]) + " " + num(args[n - 2]) + " " + num(args[n - 1]));
-      else if (t === "h") d.push("Z");
-      else if (t === "f") { paint(false); d = []; }
-      else if (t === "S") { paint(true); d = []; }
-      else if (t === "W") clip = true;
-      else if (t === "n") {
-        if (clip) {
-          nclip++;
-          const cid = id + "c" + nclip;
-          out.push('<clipPath id="' + cid + '"><path d="' + d.join("") + '"/></clipPath><g clip-path="url(#' + cid + ')">');
-          open++; clip = false;
-        }
-        d = [];
-      } else if (t === "q") { stack.push({ st: Object.assign({}, st), open }); open = 0; }
-      else if (t === "Q") { for (let k = 0; k < open; k++) out.push("</g>"); const s = stack.pop(); st = s.st; open = s.open; }
-      else if (t === "rg") st.fill = hex(args[n - 3], args[n - 2], args[n - 1]);
-      else if (t === "RG") st.stroke = hex(args[n - 3], args[n - 2], args[n - 1]);
-      else if (t === "w") st.w = num(args[n - 1]);
-      else if (t === "d") { const a = args[n - 2]; st.dash = (Array.isArray(a) && a.length > 0) ? a.join(" ") : undefined; }
-      else if (t === "gs") {
-        const m = /^\/flo([am])(\d+)$/.exec(args[n - 1]);
-        if (!m) throw new Error("florilegium: unknown graphics state " + args[n - 1]);
-        st.op = Number(m[2]) / 100; st.mult = m[1] === "m";
-      } else if (t === "J" || t === "j") { /* always round */ }
-      else throw new Error("florilegium: cannot translate the PDF operator '" + t + "'");
-      args = [];
-    }
-  }
-  for (let k = 0; k < open; k++) out.push("</g>");
-  return out;
-}
-
 // ---------------------------------------------------------------- layout (florilegium.geometry)
 const SP_CM = 2.54 / (72.27 * 65536);
 function geometry(dimen) {
@@ -2490,6 +2311,8 @@ function page(o) {
 
   const streams = [];
   ink.set_sink((s) => streams.push(s));
+  const id = o.id || ("flo" + floor(Number(o.seed) || 0) + "-");
+  ink.svg_begin(id);
   const [ir, ig, ib] = html(o.ink || "2456C4");
   const [ar, ag, ab] = html(o.accent || "B4662F");
   ink.set_ink(ir, ig, ib); ink.set_accent(ar, ag, ab);
@@ -2530,7 +2353,6 @@ function page(o) {
 
   const CM = 72 / 2.54;
   const W = g.pw * CM, H = g.ph * CM;
-  const id = o.id || ("flo" + floor(Number(o.seed) || 0) + "-");
   const out = [bleed === undefined
     ? '<svg xmlns="http://www.w3.org/2000/svg" width="' + fixed(g.pw * 10, 2) + 'mm" height="' + fixed(g.ph * 10, 2) +
       'mm" viewBox="0 0 ' + fixed(W, 2) + " " + fixed(H, 2) + '">'
@@ -2542,13 +2364,21 @@ function page(o) {
     if (!/^[0-9a-fA-F]{6}$/.test(h)) throw new Error("florilegium: not a color (RRGGBB): '" + h + "'");
     out.push('<rect width="' + fixed(W, 2) + '" height="' + fixed(H, 2) + '" fill="#' + h.toLowerCase() + '"/>');
   }
-  out.push('<g transform="matrix(1 0 0 -1 0 ' + fixed(H, 2) + ')" stroke-linecap="round" stroke-linejoin="round">');
-  streams.forEach((s, i) => translate(s, out, id + (i + 1)));
-  out.push("</g></svg>\n");
+  root(out, id, H, streams);
   return { svg: out.join("\n"), g, stats };
 }
 
-module.exports = { page, sp, xcolor, html, translate, geometry };
+// ink's elements under the root group: paths in tenths of a bp (scaled by 0.1, y flipped), paint
+// in classes, whose rules go into a <style> scoped to the group's id, so that several gardens
+// can share one HTML page
+function root(out, id, H, streams) {
+  out.push("<style>" + ink.svg_style("#" + id + "g") + "</style>");
+  out.push('<g id="' + id + 'g" transform="matrix(.1 0 0 -.1 0 ' + fixed(H, 2) + ')" stroke-linecap="round" stroke-linejoin="round">');
+  for (const s of streams) if (s !== "") out.push(s);
+  out.push("</g></svg>\n");
+}
+
+module.exports = { page, sp, xcolor, html, root, geometry };
 
 };
 defs["ornaments.js"] = function (module, exports, require) {
@@ -2563,10 +2393,9 @@ defs["ornaments.js"] = function (module, exports, require) {
 const ink = require("./ink.js");
 const F = require("./flora.js");
 const page = require("./page.js");
-const D = require("./detmath.js");
-const { fixed } = require("./fmt.js");
+const fixed = ink.fixed;
 
-const { sin, cos, pow } = D;
+const { sin, cos, pow } = Math;
 const pi = Math.PI, rad = pi / 180;
 const lerp = (a, b, t) => a + (b - a) * t;
 const tone = ink.tone;
@@ -2578,6 +2407,7 @@ function sheet(w, h, id, fn, o) {
   o = o || {};
   const streams = [];
   ink.set_sink((s) => streams.push(s));
+  ink.svg_begin(id);
   const [ir, ig, ib] = page.html(o.ink || "2456C4");
   const [ar, ag, ab] = page.html(o.accent || "B4662F");
   ink.set_ink(ir, ig, ib); ink.set_accent(ar, ag, ab);
@@ -2591,10 +2421,8 @@ function sheet(w, h, id, fn, o) {
   } finally { ink.set_sink(null); ink.set_pale(old); }
   const CM = 72 / 2.54, W = w * CM, H = h * CM;
   const out = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + fixed(w * 10, 2) + 'mm" height="' + fixed(h * 10, 2) +
-    'mm" viewBox="0 0 ' + fixed(W, 2) + " " + fixed(H, 2) + '">',
-    '<g transform="matrix(1 0 0 -1 0 ' + fixed(H, 2) + ')" stroke-linecap="round" stroke-linejoin="round">'];
-  streams.forEach((s, i) => page.translate(s, out, id + (i + 1)));
-  out.push("</g></svg>\n");
+    'mm" viewBox="0 0 ' + fixed(W, 2) + " " + fixed(H, 2) + '">'];
+  page.root(out, id, H, streams);
   return out.join("\n");
 }
 
@@ -2610,22 +2438,40 @@ function band(o) {
     ink: o.ink, accent: o.accent, season: o.season, visitors: o.visitors, id: o.id || ("flo" + o.seed + "b" + W + "-") });
   return unclip(r.svg, W, H, 60);
 }
+// the page's safety clip (its first clipPath: rectangles, as ink writes them, in relative
+// tenths of a bp) is pushed `far` bp out along the sheet's edges
 function unclip(svg, Wmm, Hmm, far) {
   const re = /(<clipPath id="[^"]+"><path d=")([^"]+)("\/><\/clipPath>)/;
   const m = re.exec(svg);
   if (!m) return svg;
-  const Wpt = Wmm / PT_MM, Hpt = Hmm / PT_MM;
-  const rr = /M([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)L([-\d.]+) ([-\d.]+)Z/g;
+  const Wt = 10 * Wmm / PT_MM, Ht = 10 * Hmm / PT_MM, F = 10 * far;
+  // the subpaths as absolute points (m starts one, the pairs after it are lines, z closes)
+  const subs = [];
+  let x = 0, y = 0, x0 = 0, y0 = 0, cur = null, t;
+  const tok = /[mlz]|-?\d+/g, nums = [];
+  while ((t = tok.exec(m[2]))) {
+    if (t[0] === "z") { x = x0; y = y0; cur = null; }
+    else if (t[0] === "m") cur = "m";
+    else if (t[0] === "l") cur = "l";
+    else {
+      nums.push(+t[0]);
+      if (nums.length === 2) {
+        x += nums[0]; y += nums[1]; nums.length = 0;
+        if (cur === "m") { x0 = x; y0 = y; subs.push([[x, y]]); cur = "l"; }
+        else subs[subs.length - 1].push([x, y]);
+      }
+    }
+  }
   const rects = [];
-  let r;
-  while ((r = rr.exec(m[2]))) {
-    let x1 = Math.min(+r[1], +r[3]), x2 = Math.max(+r[1], +r[3]);
-    let y1 = Math.min(+r[2], +r[6]), y2 = Math.max(+r[2], +r[6]);
-    if (x1 < 8) x1 -= far;
-    if (y1 < 8) y1 -= far;
-    if (y2 > Hpt - 30) y2 += far;
-    if (x2 > Wpt - 30) x2 += far;
-    rects.push("M" + x1 + " " + y1 + "L" + x2 + " " + y1 + "L" + x2 + " " + y2 + "L" + x1 + " " + y2 + "Z");
+  for (const p of subs) {
+    if (p.length !== 4) return svg;
+    let x1 = Math.min(p[0][0], p[1][0]), x2 = Math.max(p[0][0], p[1][0]);
+    let y1 = Math.min(p[0][1], p[2][1]), y2 = Math.max(p[0][1], p[2][1]);
+    if (x1 < 80) x1 -= F;
+    if (y1 < 80) y1 -= F;
+    if (y2 > Ht - 300) y2 += F;
+    if (x2 > Wt - 300) x2 += F;
+    rects.push("M" + x1 + " " + y1 + "H" + x2 + "V" + y2 + "H" + x1 + "Z");
   }
   return svg.replace(m[0], m[1] + rects.join("") + m[3]);
 }
@@ -2673,7 +2519,7 @@ function vignette(o) {
         const i = Math.floor(f * 40);
         const p = pts[i], q = pts[i + 1];
         const up = (k % 2 === 1) ? 1 : -1;
-        const a = D.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * up * r.range(35, 55);
+        const a = Math.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * up * r.range(35, 55);
         const ls = lerp(0.55, 0.32, f) * r.range(0.9, 1.1);
         ink.push(); ink.translate(p[0], p[1]); ink.rotate(a - 90); ink.scale(ls);
         F.leaflet(r.fork(), { bend: -side * up * 0.2 });
@@ -2692,7 +2538,7 @@ function vignette(o) {
       }
       // a bud at the end
       const e = pts[pts.length - 1], d = pts[pts.length - 3];
-      const ae = D.atan2(e[1] - d[1], e[0] - d[0]) / rad;
+      const ae = Math.atan2(e[1] - d[1], e[0] - d[0]) / rad;
       ink.push(); ink.translate(e[0], e[1]); ink.rotate(ae - 90); F.bud(r.fork(), 0.42); ink.pop();
     }
     ink.layer(5);
@@ -2741,13 +2587,13 @@ function tile(o) {
       const i = Math.min(pts.length - 2, Math.floor(f * (pts.length - 1)));
       const p = pts[i], q = pts[i + 1];
       const side = -1;
-      const a = D.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * rng.range(35, 55);
+      const a = Math.atan2(q[1] - p[1], q[0] - p[0]) / rad + side * rng.range(35, 55);
       const L = S * rng.range(0.1, 0.13) * (k % 2 === 0 ? 0.8 : 1);
       ink.push(); ink.translate(p[0], p[1]); ink.rotate(a - 90); ink.scale(L); F.leaflet(rng.fork(), { bend: -side * 0.2 }); ink.pop();
     }
     // a leaf at the vine's end, in the upper right corner
     const e = pts[pts.length - 1], d = pts[pts.length - 3];
-    ink.push(); ink.translate(e[0], e[1]); ink.rotate(D.atan2(e[1] - d[1], e[0] - d[0]) / rad - 90 + 25);
+    ink.push(); ink.translate(e[0], e[1]); ink.rotate(Math.atan2(e[1] - d[1], e[0] - d[0]) / rad - 90 + 25);
     ink.scale(0.15 * S); F.leaf(rng.fork(), { w: 0.28, depth: 0 }); ink.pop();
     // flowers: in the upper left corner and at the lower left; florets on hairlines
     ink.layer(5);
@@ -2797,15 +2643,15 @@ root.FlorilegiumGarden = { page: req("page.js").page, band: O.band, tailgarden: 
   // the same 40 bp that make_gardens.py gives the static picture, so both are clipped alike
   var BLEED = "40bp";
 
-  function grow(el, s) {
+  function grow(el, s, i) {
     var d = el.getAttribute("data-florilegium").split(" ");   // seed ink accent [season] [novisitors]
     var o = { seed: +d[0], ink: d[1], accent: d[2], paper: s.W + "x" + H,
       left: s.left + "mm", right: s.right + "mm", top: TOP + "mm", bottom: BOTTOM + "mm",
-      headsep: "0mm", headheight: "0pt", textend: TEXTEND + "mm", bleed: BLEED, id: "flo" + d[0] + "w" + s.W + "-" };
+      headsep: "0mm", headheight: "0pt", textend: TEXTEND + "mm", bleed: BLEED, id: "flo" + d[0] + "p" + i + "w" + s.W + "-" };   // ids unique on the page: they scope the paint classes
     if (d[3] && d[3] !== "summer") o.season = d[3];
     if (d[4] === "novisitors") o.visitors = false;
     var svg = F.page(o).svg;
-    var inner = svg.slice(svg.indexOf("<g transform"), svg.lastIndexOf("</svg>"));
+    var inner = svg.slice(svg.indexOf("<style"), svg.lastIndexOf("</svg>"));   // the scoped paint classes and the root group
     var doc = new DOMParser().parseFromString('<svg xmlns="' + NS + '"><g class="flo-garden" transform="scale(' + PT_MM + ')">' +
       inner + "</g></svg>", "image/svg+xml");
     var g = doc.documentElement.firstChild;
@@ -2861,7 +2707,7 @@ root.FlorilegiumGarden = { page: req("page.js").page, band: O.band, tailgarden: 
     if (!(m.w > 80 && m.h > 80)) return false;
     var s = sheet(m.w, m.h);
     if (done[i] !== s.W) {
-      var g = grow(el, s);
+      var g = grow(el, s, i);
       var old = el.querySelector(".flo-garden"), img = el.querySelector("image");
       el.insertBefore(g, el.firstChild);
       if (old) el.removeChild(old);
@@ -2959,7 +2805,7 @@ root.FlorilegiumGarden = { page: req("page.js").page, band: O.band, tailgarden: 
   }
 
   function parse(svg, cls) {
-    var inner = svg.slice(svg.indexOf("<g transform"), svg.lastIndexOf("</svg>"));
+    var inner = svg.slice(svg.indexOf("<style"), svg.lastIndexOf("</svg>"));   // the scoped paint classes and the root group
     var doc = new DOMParser().parseFromString('<svg xmlns="' + NS + '"><g class="' + cls + '" transform="scale(' + PT_MM + ')">' +
       inner + "</g></svg>", "image/svg+xml");
     var g = doc.documentElement.firstChild;

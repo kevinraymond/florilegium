@@ -1,16 +1,13 @@
 -- Lua side of the flora cross-check: texlua flora_case.lua <ref-dir> <cases.lua> <out.txt>
 local refdir, casefile, out = arg[1], arg[2], arg[3]
 local here = arg[0]:match("^(.*)[/\\]") or "."
-package.path = refdir .. "/?.lua;" .. here .. "/../lua/?.lua;" .. package.path
-local D = require("detmath")
-math.sin, math.cos, math.log = D.sin, D.cos, D.log
-math.atan = function(y, x) if x == nil then return D.atan(y) end return D.atan2(y, x) end
-__pow = D.pow
+package.path = refdir .. "/?.lua;" .. package.path
 local streams = {}
 tex = { sprint = function() end }
 luatexbase = { registernumber = function() return 0 end }
 node = { new = function() return {} end, write = function(n) streams[#streams + 1] = n.data end }
 local ink = require("florilegium-ink")
+ink.set_backend("svg")   -- the elements the JS port writes
 local flora = require("florilegium-flora")
 local cases = dofile(casefile)
 

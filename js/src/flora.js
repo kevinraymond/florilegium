@@ -2,12 +2,11 @@
 // Copyright (c) 2026 Kevin Raymond; JavaScript port (c) 2026 jfoboss. MIT License: see LICENSE.
 // Each primitive draws in its own local frame (cm) under the current ink
 // transform and takes an rng. Translated line by line: the same order of
-// generator calls, the same expressions in the same order (or the bits diverge).
+// generator calls, the same expressions in the same order.
 "use strict";
 const ink = require("./ink.js");
-const D = require("./detmath.js");
 
-const { sin, cos, pow } = D;
+const { sin, cos, pow } = Math;
 const sqrt = Math.sqrt, abs = Math.abs, floor = Math.floor, max = Math.max, min = Math.min;
 const pi = Math.PI;
 const tone = ink.tone, white = ink.white;
@@ -527,7 +526,7 @@ M.cyme = function (rng, L, o) {
   if ((o.fork !== false) && rng.chance(o.fork ? 1 : 0.6)) {
     const i = floor(pts.length * rng.range(0.25, 0.4));            // Lua index
     const a = pts[i], b = pts[i - 1];                               // Lua: pts[i + 1], pts[i]
-    const h = D.atan2(a[1] - b[1], a[0] - b[0]) / rad;
+    const h = Math.atan2(a[1] - b[1], a[0] - b[0]) / rad;
     const h2 = h - side * rng.range(30, 50);
     curl(rng, b[0], b[1], h2, L * rng.range(0.45, 0.65), -side, t0 + 0.04, 0.018);
   }

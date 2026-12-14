@@ -303,13 +303,13 @@ DW Pica, and Latin Modern renamed as its license asks), so nothing is fetched fr
 
 `js/` is a hand port of the grown margin to plain JavaScript, made to put the garden on the
 part-title pages of an ePub: an e-reader can't load the playground's WebAssembly Lua, but it can
-run one small script. `js/dist/florilegium-garden.js` (~120 KB, no dependencies) holds the engine
+run one small script. `js/dist/florilegium-garden.js` (~130 KB, no dependencies) holds the engine
 and a part-title script that measures the reader's page and regrows the garden, with the same seed,
 on a sheet of that page's shape; with scripts off, a static garden stays in its place. It covers the
-flora theme without the header, animation or initials, and writes the same SVG as `florilegium-svg.lua`, byte
-for byte: its cross-checks rebuild the reference from the repo's Lua and compare 96 pages (formats,
-mirror, seasons, density, inks). Its trig, log, exp and pow are computed from `+ - * /` after fdlibm,
-in JS and in Lua alike, since browsers and glibc differ in the last bit. See [`js/README.md`](js/README.md).
+flora theme without the header, animation or initials, and draws the same garden as
+`florilegium-svg.lua` with the engine's built-in math (the same seed gives the same picture on one
+platform; another engine may differ in the last bit and grow a branch elsewhere). Its checks
+render JS and Lua pages in Chromium and compare them as pictures. See [`js/README.md`](js/README.md).
 
 ## In PostScript
 
@@ -493,8 +493,6 @@ yet done.
   (GUST e-foundry, GUST Font License); see `web/fonts/README.md`. Its color-blindness views use
   the model of Machado, Oliveira & Fernandes, *A Physiologically-based Model for Simulation of
   Color Vision Deficiency* (IEEE TVCG, 2009).
-- The JavaScript port's math (`js/src/detmath.js`) follows the algorithms of fdlibm
-  (Sun Microsystems, 1993).
 - The oaks (`florilegium-theme-oak.lua`) come from Ilse Funkhouser's fork
   ([funkhouserw/florilegium](https://github.com/funkhouserw/florilegium), branch `cattree`). They
   grow by space colonization, after Runions, Lane & Prusinkiewicz, *Modeling Trees with a Space

@@ -52,7 +52,7 @@
   }
 
   function parse(svg, cls) {
-    var inner = svg.slice(svg.indexOf("<g transform"), svg.lastIndexOf("</svg>"));
+    var inner = svg.slice(svg.indexOf("<style"), svg.lastIndexOf("</svg>"));   // the scoped paint classes and the root group
     var doc = new DOMParser().parseFromString('<svg xmlns="' + NS + '"><g class="' + cls + '" transform="scale(' + PT_MM + ')">' +
       inner + "</g></svg>", "image/svg+xml");
     var g = doc.documentElement.firstChild;

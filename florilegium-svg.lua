@@ -1,7 +1,8 @@
 -- florilegium-svg.lua -- a florilegium page as SVG, without TeX: for Typst, the web, notes,
 -- anything that takes an image. The same Lua draws the same garden; only the
--- last step differs. florilegium-ink.lua writes a PDF content stream as always, and this
--- file reads it back (the few operators ink uses) and writes SVG elements.
+-- last step differs: florilegium-ink.lua writes SVG elements instead of a PDF content stream
+-- (compact: relative paths in tenths of a bp, paint as classes). With o.pdf it writes the PDF
+-- operators LuaLaTeX gets, and this file reads them back and writes SVG (M.translate).
 -- Copyright (c) 2026 Kevin Raymond. MIT License: see LICENSE or florilegium.sty.
 --
 --   texlua florilegium-svg.lua --seed 7 > margin.svg        (or lua 5.3/5.4: lua florilegium-svg.lua ...)
@@ -178,8 +179,9 @@ end
 -- bleed (a length: the grown garden may run that far past the paper's edges, which no
 -- longer cut it, and the SVG grows by as much on every side; for a garden set on a
 -- page that does not end where the paper does, an e-book's part-title page say),
--- id (prefix for the clip ids). Returns the SVG, the page layout g (cm), and a table:
--- streams, the PDF literals the SVG was made from; captions, the text a theme sets in
+-- id (prefix for the clip ids and the root group's id, which scopes the paint classes). Returns the SVG, the page layout g (cm), and a table:
+-- streams, the literals the SVG was made from (SVG elements; PDF operators with o.pdf, the
+-- path LuaLaTeX takes, translated here, for checking the two against each other); captions, the text a theme sets in
 -- the margin (the math theme's symbols and equations), which needs a TeX typesetter
 -- and is not in the SVG: { x, y (page cm), tex, anchor (TikZ's), size (pt), rotate
 -- (degrees, counterclockwise), color (#rrggbb), opacity }, mirrored as florilegium.lua
@@ -204,6 +206,7 @@ function M.page(o)
     topmargin = T - inch - hh - hs, headheight = hh, headsep = hs, footskip = M.sp(o.footskip),
   }
   local streams = {}
+  local id = o.id or fmt("flo%d-", floor(tonumber(o.seed) or 0))
   local saved = { tex = tex, node = node, luatexbase = luatexbase, texio = texio }
   tex = { dimen = dimen, count = { [0] = page }, hoffset = 0, sprint = function() end,
     error = function(m) error(m, 0) end }
@@ -211,9 +214,13 @@ function M.page(o)
   node = { new = function() return {} end, write = function(n) streams[#streams + 1] = n.data end,
     id = function(name) return name end, subtype = function(name) return name end }
   texio = nil
+  local backend
   local ok, res = pcall(function()
     local fl = require("florilegium")
     local ink = require("florilegium-ink")
+    backend = ink.get_backend()
+    ink.set_backend(o.pdf and "pdf" or "svg")     -- svg: ink writes the elements itself
+    ink.svg_begin(id)
     fl.twoside = o.twoside and true or false
     local ir, ig, ib = html(o.ink or "2456C4")
     local ar, ag, ab = html(o.accent or "B4662F")
@@ -260,7 +267,7 @@ function M.page(o)
     end
     ink.set_pale(0)
     fl.bleed = nil
-    return { g = g, captions = caps, stats = fl.last_stats }
+    return { g = g, captions = caps, stats = fl.last_stats, ink = ink }
   end)
   if not ok then                              -- leave nothing half drawn for the next page
     local ink = package.loaded["florilegium-ink"]
@@ -269,13 +276,13 @@ function M.page(o)
     if fl then fl.bleed = nil end
   end
   tex, node, luatexbase, texio = saved.tex, saved.node, saved.luatexbase, saved.texio
+  if backend then require("florilegium-ink").set_backend(backend) end
   if not ok then error(res, 0) end
   local g = res.g
   if o.head == false then streams[#streams] = nil end   -- the head rule is the last literal
-  -- the SVG: big points, y up as in PDF, so the paths are copied as they are
+  -- the SVG: big points (ink's paths in tenths of them), y up as in PDF, so the paths are copied as they are
   local CM = 72 / 2.54
   local W, H = g.pw * CM, g.ph * CM
-  local id = o.id or fmt("flo%d-", floor(tonumber(o.seed) or 0))
   local out = {}
   if o.bleed then
     local b = M.sp(o.bleed) * 2.54 / (72.27 * 65536)
@@ -289,8 +296,16 @@ function M.page(o)
     if not h:match("^%x%x%x%x%x%x$") then error("florilegium: not a color (RRGGBB): '" .. h .. "'", 0) end
     out[#out + 1] = fmt('<rect width="%.2f" height="%.2f" fill="#%s"/>', W, H, h:lower())
   end
-  out[#out + 1] = fmt('<g transform="matrix(1 0 0 -1 0 %.2f)" stroke-linecap="round" stroke-linejoin="round">', H)
-  for i, s in ipairs(streams) do M.translate(s, out, id .. i) end
+  if o.pdf then
+    out[#out + 1] = fmt('<g transform="matrix(1 0 0 -1 0 %.2f)" stroke-linecap="round" stroke-linejoin="round">', H)
+  else                                        -- ink's paths are in tenths of a bp, its paint in classes
+    out[#out + 1] = fmt('<style>%s</style>', res.ink.svg_style("#" .. id .. "g"))
+    out[#out + 1] = fmt('<g id="%sg" transform="matrix(.1 0 0 -.1 0 %.2f)" stroke-linecap="round" stroke-linejoin="round">', id, H)
+  end
+  for i, s in ipairs(streams) do
+    if o.pdf then M.translate(s, out, id .. i)
+    elseif s ~= "" then out[#out + 1] = s end   -- already SVG
+  end
   out[#out + 1] = "</g></svg>\n"
   return concat(out, "\n"), g, { streams = streams, captions = res.captions, stats = res.stats }
 end

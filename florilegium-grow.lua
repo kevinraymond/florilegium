@@ -245,22 +245,56 @@ function M.field(rects)
   end
   local maxfree = 0
   for i = 1, #free do if free[i] > maxfree then maxfree = free[i] end end
+  -- the lattice by column, for the loops below: rows[ix][iy] = i
+  local rows = {}
+  for k, i in pairs(lat) do
+    local ix = floor(gx[i] / GRID)
+    rows[ix] = rows[ix] or {}
+    rows[ix][floor(gy[i] / GRID)] = i
+  end
   local f = { x = gx, y = gy, free = free }
   function f.each_near(x, y, R, fn)
     for ix = floor((x - R) / GRID), floor((x + R) / GRID) do
-      for iy = floor((y - R) / GRID), floor((y + R) / GRID) do
-        local i = lat[key(ix, iy)]
-        if i then fn(i) end
+      local col = rows[ix]
+      if col then
+        for iy = floor((y - R) / GRID), floor((y + R) / GRID) do
+          local i = col[iy]
+          if i then fn(i) end
+        end
       end
     end
   end
-  -- a proxy disc: cells count it at k of its radius (k < 1 lets things overlap)
+  -- a proxy disc: cells count it at k of its radius (k < 1 lets things overlap). Free only
+  -- shrinks, so the largest free radius left bounds how far a disc can matter; it is
+  -- measured again every 64 discs. A cell changes only if it is nearer than its free radius
+  -- plus k r, which is tested squared before the root is taken.
+  local ndisc = 0
   function f.disc(x, y, r, k)
     k = k or 0.85
-    f.each_near(x, y, r * k + maxfree, function(i)
-      local d = dist(gx[i], gy[i], x, y) - k * r
-      if d < free[i] then free[i] = d end
-    end)
+    ndisc = ndisc + 1
+    if ndisc % 64 == 0 then
+      maxfree = 0
+      for i = 1, #free do if free[i] > maxfree then maxfree = free[i] end end
+    end
+    local kr = k * r
+    local R = kr + maxfree + 1e-6
+    for ix = floor((x - R) / GRID), floor((x + R) / GRID) do
+      local col = rows[ix]
+      if col then
+        for iy = floor((y - R) / GRID), floor((y + R) / GRID) do
+          local i = col[iy]
+          if i then
+            local fi = free[i]
+            local dx, dy = gx[i] - x, gy[i] - y
+            local lim = fi + kr                    -- (<= 0: nothing can get under fi)
+            if lim > 0 and dx * dx + dy * dy < lim * lim * (1 + 1e-9) then
+              local d = sqrt(dx * dx + dy * dy) - kr
+              if d < fi then free[i] = d end
+            end
+          end
+        end
+      end
+    end
   end
   function f.free_at(x, y)
     local i = lat[key(floor(x / GRID), floor(y / GRID))]
@@ -408,9 +442,14 @@ function M.page(g)
       local tx, ty = norm(b[1] - a[1], b[2] - a[2])
       local p = pts[i]
       spts[#spts + 1] = { p[1], p[2], tx, ty, lerp(w0, w1, (i - 1) / max(1, n - 1)) }
-      each_near(p[1], p[2], REACH, function(j)
-        local d = dist(gx[j], gy[j], p[1], p[2])
-        if d < sdist[j] then sdist[j] = d end
+      local px, py = p[1], p[2]
+      each_near(px, py, REACH, function(j)
+        local dx, dy = gx[j] - px, gy[j] - py
+        local sj = sdist[j]
+        if sj == math.huge or dx * dx + dy * dy < sj * sj * (1 + 1e-9) then
+          local d = sqrt(dx * dx + dy * dy)
+          if d < sj then sdist[j] = d end
+        end
       end)
     end
   end

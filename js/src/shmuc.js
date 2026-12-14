@@ -29,15 +29,15 @@
   // the same 40 bp that make_gardens.py gives the static picture, so both are clipped alike
   var BLEED = "40bp";
 
-  function grow(el, s) {
+  function grow(el, s, i) {
     var d = el.getAttribute("data-florilegium").split(" ");   // seed ink accent [season] [novisitors]
     var o = { seed: +d[0], ink: d[1], accent: d[2], paper: s.W + "x" + H,
       left: s.left + "mm", right: s.right + "mm", top: TOP + "mm", bottom: BOTTOM + "mm",
-      headsep: "0mm", headheight: "0pt", textend: TEXTEND + "mm", bleed: BLEED, id: "flo" + d[0] + "w" + s.W + "-" };
+      headsep: "0mm", headheight: "0pt", textend: TEXTEND + "mm", bleed: BLEED, id: "flo" + d[0] + "p" + i + "w" + s.W + "-" };   // ids unique on the page: they scope the paint classes
     if (d[3] && d[3] !== "summer") o.season = d[3];
     if (d[4] === "novisitors") o.visitors = false;
     var svg = F.page(o).svg;
-    var inner = svg.slice(svg.indexOf("<g transform"), svg.lastIndexOf("</svg>"));
+    var inner = svg.slice(svg.indexOf("<style"), svg.lastIndexOf("</svg>"));   // the scoped paint classes and the root group
     var doc = new DOMParser().parseFromString('<svg xmlns="' + NS + '"><g class="flo-garden" transform="scale(' + PT_MM + ')">' +
       inner + "</g></svg>", "image/svg+xml");
     var g = doc.documentElement.firstChild;
@@ -93,7 +93,7 @@
     if (!(m.w > 80 && m.h > 80)) return false;
     var s = sheet(m.w, m.h);
     if (done[i] !== s.W) {
-      var g = grow(el, s);
+      var g = grow(el, s, i);
       var old = el.querySelector(".flo-garden"), img = el.querySelector("image");
       el.insertBefore(g, el.firstChild);
       if (old) el.removeChild(old);

@@ -59,7 +59,7 @@ function M.page(g, grow)
     local o_ = {
       x0 = x0, w = w, h = h, rows = nrows, trees = ntrees, density = 1,
       season = season, ink = "blue", keepouts = ground_keep, extras = g.visitors ~= false,
-      haze = 0.6, clip = { -5, x0 + w + 0.3 },
+      haze = 0.6, clip = { -5, x0 + w },
     }
     o_.before = before
     local r = oak.forest(rng, o_)

@@ -4,10 +4,10 @@
 const fs = require("fs");
 const path = require("path");
 const js = path.resolve(__dirname, "../src");
-const mods = ["detmath.js", "fmt.js", "ink.js", "flora.js", "grow.js", "page.js", "ornaments.js"];
+const mods = ["ink.js", "flora.js", "grow.js", "page.js", "ornaments.js"];
 const lic = fs.readFileSync(process.argv[2] || path.resolve(__dirname, "../../LICENSE"), "utf8").trim();
 const out = [
-  "/*! florilegium-garden: the florilegium garden in JS for ePub (a port of the Lua, deterministic math).",
+  "/*! florilegium-garden: the florilegium garden in JS for ePub (a port of the Lua).",
   " * Original engine: https://github.com/kevinraymond/florilegium. JavaScript port (c) 2026 jfoboss.",
   " * " + lic.split("\n").join("\n * ").replace(/ \* $/gm, " *"),
   " */",

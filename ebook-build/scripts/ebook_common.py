@@ -137,8 +137,8 @@ def part_garden(cfg: "Config", part: dict) -> dict | None:
     return part.get("garden") if cfg.get("gardens") else None
 
 
-# Живой сад: движок florilegium, портированный на JS (детерминированная математика,
-# тот же сад, что у генератора, байт в байт), и скрипт шмуцтитула в одном файле.
+# Живой сад: движок florilegium, портированный на JS (тот же сад, что у генератора, на
+# встроенной математике браузера), и скрипт шмуцтитула в одном файле.
 GARDEN_LIVE_JS = Path(__file__).resolve().parent / "florilegium-garden.js"
 GARDEN_GEN_DEFAULTS = {"ink": "2456C4", "accent": "B4662F", "theme": "flora", "season": "summer", "novisitors": False}
 
